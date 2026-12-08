@@ -55,10 +55,11 @@ export const personEntity = {
     'TypeScript',
     'React',
     'AI 애플리케이션 개발',
+    '클라이밍',
+    '맨몸운동',
     '수영',
     '탁구',
     '독서',
-    '체스',
   ],
   // jobTitle을 구조화한 Occupation — AI가 직무·근무 지역·보유 기술을 명확히 인지하도록 보강.
   hasOccupation: {
