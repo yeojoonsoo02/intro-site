@@ -7,6 +7,7 @@ import { useChat } from './useChat'
 import MessageList from './MessageList'
 import PromptInput from './PromptInput'
 import InquiryForm from './InquiryForm'
+import { buildInquiryPrefill } from './inquiryPrefill'
 
 const MAX_CHARS_GUEST = 200
 const MAX_CHARS_USER = 500
@@ -76,7 +77,7 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
           onClose={onClose}
         />
 
-        {inquiryOpen && <InquiryForm onClose={() => setInquiryOpen(false)} />}
+        {inquiryOpen && <InquiryForm onClose={() => setInquiryOpen(false)} prefill={buildInquiryPrefill(messages)} />}
 
         {!collapsed && !inquiryOpen && (
           <MessageList

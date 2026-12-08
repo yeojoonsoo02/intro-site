@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { InquiryPrefill } from './inquiryPrefill'
 import { INQUIRY_BUDGETS, INQUIRY_PRODUCTS, type InquiryBudget, type InquiryProduct } from './inquiryOptions'
 
 // 외주 문의 폼. 챗봇이 외주 이야기를 하면 말풍선 아래 버튼으로 열린다(PromptBox).
@@ -12,17 +13,19 @@ const MESSAGE_MAX = 1000
 
 interface InquiryFormProps {
   onClose: () => void
+  /** 대화에서 이미 말한 내용(inquiryPrefill.ts). 폼을 열 때 한 번만 쓴다 — 이후는 방문자가 고친 값이 우선. */
+  prefill?: InquiryPrefill
 }
 
 type Status = 'idle' | 'sending' | 'sent' | 'error' | 'limited'
 
-export default function InquiryForm({ onClose }: InquiryFormProps): JSX.Element {
+export default function InquiryForm({ onClose, prefill }: InquiryFormProps): JSX.Element {
   const { t, i18n } = useTranslation()
   const [product, setProduct] = useState<InquiryProduct>('landing')
-  const [budget, setBudget] = useState<InquiryBudget>('undecided')
+  const [budget, setBudget] = useState<InquiryBudget>(prefill?.budget ?? 'undecided')
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(prefill?.message ?? '')
   const [schedule, setSchedule] = useState('')
   const [agree, setAgree] = useState(false)
   // 사람 눈에는 안 보이는 칸. 봇이 채우면 서버가 조용히 버린다.
@@ -91,6 +94,7 @@ export default function InquiryForm({ onClose }: InquiryFormProps): JSX.Element 
       </div>
       <p className="text-[0.8125rem]" style={{ color: 'var(--muted)' }}>
         {t('inquiryIntro')}
+        {prefill?.message ? ` ${t('inquiryPrefilled')}` : ''}
       </p>
 
       <fieldset>
