@@ -1,5 +1,5 @@
 import { JOURNEY_ITEMS, type JourneyItem } from './journey.data';
-import RevealOnScroll from './RevealOnScroll';
+import RevealOnScroll, { RevealImmediate } from './RevealOnScroll';
 import DuoPortrait from './layouts/DuoPortrait';
 import WideCinematic from './layouts/WideCinematic';
 import SidePhoto from './layouts/SidePhoto';
@@ -42,7 +42,7 @@ export default function JourneyGallery(): JSX.Element {
               </div>
             </RevealOnScroll>
           )}
-          {renderItem(item)}
+          {idx === 0 ? <RevealImmediate>{renderItem(item)}</RevealImmediate> : renderItem(item)}
         </div>
       ))}
     </div>

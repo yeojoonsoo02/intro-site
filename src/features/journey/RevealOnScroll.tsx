@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+
+// 첫 화면에 보이는 항목은 숨겼다가 띄우지 않는다. 숨긴 채 내려보내면 자바스크립트가 뜬 뒤에야 보여서
+// 폰에서 가장 큰 사진이 늦게 그려졌다(LCP 4.5초). 감싼 안쪽의 RevealOnScroll 은 처음부터 보인다.
+const ImmediateContext = createContext(false);
+
+export function RevealImmediate({ children }: { children: React.ReactNode }): JSX.Element {
+  return <ImmediateContext.Provider value={true}>{children}</ImmediateContext.Provider>;
+}
 
 interface Props {
   children: React.ReactNode;
@@ -23,11 +31,12 @@ export default function RevealOnScroll({
   className = '',
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const immediate = useContext(ImmediateContext);
+  const [visible, setVisible] = useState(immediate);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || immediate) return;
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -39,7 +48,7 @@ export default function RevealOnScroll({
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [immediate]);
 
   const initial =
     variant === 'bloom'
