@@ -9,6 +9,7 @@ import ChatCtaButton from '@/features/prompt/ChatCtaButton';
 import FlippableProfileCard from '@/features/profile/FlippableProfileCard';
 import { devProfileFor } from '@/features/profile/devProfiles';
 import VisitorCount from '@/features/visitors/VisitorCount';
+import { HomeJsonLd } from '@/components/seo/JsonLd';
 
 // 홈은 한국어 루트(/)와 8개 로케일(/{lang})이 같은 화면을 그린다.
 // 언어별로 다른 건 메타데이터와 짧은 문구뿐이라 표 하나로 관리한다.
@@ -126,6 +127,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
     <>
       {/* LangInit로 언어를 고정해 SSR↔CSR 언어 불일치를 없앤다 */}
       <LangInit lang={lang} />
+      <HomeJsonLd lang={lang} />
       <main className="theme-classic max-w-xl mx-auto px-4 pt-14 pb-4 sm:p-6 sm:pt-14 text-center sm:min-h-[calc(100dvh-3.5rem)] sm:flex sm:flex-col">
         {/* 회전 프로필 카드 — 가장자리를 좌우로 스와이프하면 뒷면(챗코가)으로 뒤집힌다 */}
         <div className="sm:flex-1 sm:flex sm:flex-col sm:justify-center">

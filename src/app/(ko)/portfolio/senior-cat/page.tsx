@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
@@ -166,6 +167,13 @@ const BODY = 'text-[16px] leading-[1.7]';
 export default function SeniorCatPage(): JSX.Element {
   return (
     <main className="sc">
+      <BreadcrumbJsonLd
+        items={[
+          { name: '홈', url: SITE_URL },
+          { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+          { name: '노령묘 화장실 무게 센서', url: `${SITE_URL}/portfolio/senior-cat` },
+        ]}
+      />
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
         <Link href="/portfolio" className="inline-flex items-center gap-1 min-h-[44px] text-[14px] underline-offset-4 hover:underline" style={{ color: 'var(--sc-muted)' }}>
           <span aria-hidden="true">←</span> 전체 프로젝트 보기

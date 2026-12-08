@@ -1,6 +1,8 @@
 import PortfolioContent from '@/features/portfolio/PortfolioContent';
 import { getPortfolioData } from '@/features/portfolio/portfolioData';
 import type { PortfolioData } from '@/features/portfolio/usePortfolioData';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
+import { SITE_URL } from '@/lib/site';
 
 // 미리 만들어 두고 10분마다 다시 만든다 — Firestore 수정이 그 안에 반영된다.
 export const revalidate = 600;
@@ -22,6 +24,7 @@ export default async function PortfolioPage() {
 
   return (
     <main style={{ background: 'var(--background)' }}>
+      <BreadcrumbJsonLd items={[{ name: '홈', url: SITE_URL }, { name: '포트폴리오', url: `${SITE_URL}/portfolio` }]} />
       <PortfolioContent initial={initial} />
     </main>
   );

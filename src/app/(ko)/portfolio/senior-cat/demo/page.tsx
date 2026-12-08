@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
@@ -31,6 +32,14 @@ export const metadata: Metadata = {
 export default function SeniorCatDemoPage(): JSX.Element {
   return (
     <main className="sc">
+      <BreadcrumbJsonLd
+        items={[
+          { name: '홈', url: SITE_URL },
+          { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+          { name: '노령묘 화장실 무게 센서', url: `${SITE_URL}/portfolio/senior-cat` },
+          { name: '데모', url: `${SITE_URL}/portfolio/senior-cat/demo` },
+        ]}
+      />
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
         <Link
           href="/portfolio/senior-cat"

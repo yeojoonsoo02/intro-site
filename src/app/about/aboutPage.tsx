@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import AboutContent from './AboutContent';
 import { safeJsonLd } from '@/lib/seo-utils';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
-import { BCP47, hreflangFor, langUrl, OG_LOCALE, SITE_URL, type Lang } from '@/lib/site';
+import { BCP47, hreflangFor, langUrl, OG_LOCALE, type Lang } from '@/lib/site';
+import { personEntity } from '@/components/seo/schemas/person';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 
 // /about은 9개 언어 전부 있다. 본문(AboutContent)은 공유하고 언어별로 다른 건
 // 제목·설명·인사말뿐이라 표 하나로 관리한다.
@@ -70,6 +72,13 @@ const ABOUT_META: Record<Lang, AboutMeta> = {
   },
 };
 
+const HOME_NAME: Record<Lang, string> = {
+  ko: '홈', en: 'Home', ja: 'ホーム', zh: '首页', es: 'Inicio', fr: 'Accueil', de: 'Startseite', pt: 'Início', ru: 'Главная',
+};
+const ABOUT_NAME: Record<Lang, string> = {
+  ko: '소개', en: 'About', ja: '紹介', zh: '关于', es: 'Sobre mí', fr: 'À propos', de: 'Über mich', pt: 'Sobre', ru: 'Обо мне',
+};
+
 export function buildAboutMetadata(lang: Lang): Metadata {
   const m = ABOUT_META[lang];
   const url = langUrl(lang, 'about');
@@ -101,7 +110,8 @@ export function AboutPage({ lang }: { lang: Lang }): JSX.Element {
     name: m.title,
     description: m.description,
     inLanguage: BCP47[lang],
-    mainEntity: { '@id': `${SITE_URL}#person` },
+    // 인물 정보는 이제 홈에만 실리지 않는다 — @id 만 걸면 이 페이지 안에서는 빈 참조가 된다.
+    mainEntity: personEntity,
     speakable: {
       '@type': 'SpeakableSpecification',
       cssSelector: ['h1', '.summary', '.facts'],
@@ -110,6 +120,7 @@ export function AboutPage({ lang }: { lang: Lang }): JSX.Element {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
+      <BreadcrumbJsonLd items={[{ name: HOME_NAME[lang], url: langUrl(lang) }, { name: ABOUT_NAME[lang], url }]} />
       <AboutContent lang={lang} heading={m.heading} intro={m.intro} />
     </>
   );

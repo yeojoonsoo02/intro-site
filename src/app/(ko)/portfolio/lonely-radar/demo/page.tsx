@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
@@ -32,6 +33,14 @@ export const metadata: Metadata = {
 export default function LonelyRadarDemoPage(): JSX.Element {
   return (
     <main className="lr">
+      <BreadcrumbJsonLd
+        items={[
+          { name: '홈', url: SITE_URL },
+          { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+          { name: '1인가구 생활 리듬 레이더', url: `${SITE_URL}/portfolio/lonely-radar` },
+          { name: '데모', url: `${SITE_URL}/portfolio/lonely-radar/demo` },
+        ]}
+      />
       <div className="lr-wrap" style={{ paddingTop: 20, paddingBottom: 88 }}>
         <Link
           href="/portfolio/lonely-radar"

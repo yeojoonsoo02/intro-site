@@ -3,6 +3,7 @@ import Link from 'next/link';
 import JourneyGallery from '@/features/journey/JourneyGallery';
 import { SITE_URL } from '@/lib/site';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 
 export const metadata: Metadata = {
   title: '여준수 — 성장 기록 (Journey)',
@@ -27,6 +28,8 @@ export const metadata: Metadata = {
 
 export default function JourneyPage() {
   return (
+    <>
+    <BreadcrumbJsonLd items={[{ name: '홈', url: SITE_URL }, { name: '성장 기록', url: `${SITE_URL}/journey` }]} />
     <main
       className="max-w-2xl md:max-w-3xl mx-auto px-5 sm:px-6 pt-20 sm:pt-28 pb-16"
       style={{ color: 'var(--ink)' }}
@@ -63,5 +66,6 @@ export default function JourneyPage() {
         </Link>
       </footer>
     </main>
+    </>
   );
 }

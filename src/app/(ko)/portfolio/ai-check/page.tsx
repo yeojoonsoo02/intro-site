@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
@@ -142,6 +143,13 @@ const CHECK = 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 items-baseline';
 export default function AiCheckPage(): JSX.Element {
   return (
     <main className="lab">
+      <BreadcrumbJsonLd
+        items={[
+          { name: '홈', url: SITE_URL },
+          { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+          { name: '이거 AI야?', url: `${SITE_URL}/portfolio/ai-check` },
+        ]}
+      />
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-12 sm:pt-14 pb-16">
         <Link href="/portfolio" className="lab-mono inline-flex items-center gap-1 text-[13px] mb-7 hover:underline underline-offset-4" style={{ color: 'var(--muted)' }}>
           <span aria-hidden="true">←</span> 전체 프로젝트 보기

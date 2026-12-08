@@ -5,6 +5,7 @@ import { oneLiner } from '@/features/portfolio/projectUtils'
 import { SITE_URL } from '@/lib/site'
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta'
 import ProjectDetailClient from './ProjectDetailClient'
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -58,5 +59,19 @@ export default async function ProjectDetailPage({ params }: Params): Promise<JSX
   // 일시 장애를 "없는 페이지"로 색인시키지 않기 위함.
   if (data && !data.projects.some((p) => p.id === id)) notFound()
 
-  return <ProjectDetailClient id={id} initialProjects={data?.projects ?? null} />
+  const project = data?.projects.find((p) => p.id === id)
+  return (
+    <>
+      {project && (
+        <BreadcrumbJsonLd
+          items={[
+            { name: '홈', url: SITE_URL },
+            { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+            { name: project.title, url: `${SITE_URL}/portfolio/${id}` },
+          ]}
+        />
+      )}
+      <ProjectDetailClient id={id} initialProjects={data?.projects ?? null} />
+    </>
+  )
 }

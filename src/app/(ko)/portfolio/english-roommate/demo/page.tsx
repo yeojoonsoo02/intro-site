@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
@@ -33,6 +34,14 @@ export const metadata: Metadata = {
 export default function EnglishRoommateDemoPage(): JSX.Element {
   return (
     <main className={`${s.root} ${s.band} ${s.morning} ${storyFontVars}`}>
+      <BreadcrumbJsonLd
+        items={[
+          { name: '홈', url: SITE_URL },
+          { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+          { name: '먼저 말 거는 영어 룸메이트', url: `${SITE_URL}/portfolio/english-roommate` },
+          { name: '데모', url: `${SITE_URL}/portfolio/english-roommate/demo` },
+        ]}
+      />
       <div className={`${s.wrap} pt-12 sm:pt-16 pb-20`} style={{ maxWidth: 1060 }}>
         <Link href="/portfolio/english-roommate" className={`${s.back} mb-8`}>
           <span aria-hidden="true">←</span> 먼저 말 거는 영어 룸메이트 — 하루 이야기로 돌아가기

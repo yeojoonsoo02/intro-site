@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Image from 'next/image';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
@@ -360,6 +361,13 @@ const ROADMAP: { step: string; detail: string; now?: boolean }[] = [
 export default function LonelyRadarPage(): JSX.Element {
   return (
     <main className="lr">
+      <BreadcrumbJsonLd
+        items={[
+          { name: '홈', url: SITE_URL },
+          { name: '포트폴리오', url: `${SITE_URL}/portfolio` },
+          { name: '1인가구 생활 리듬 레이더', url: `${SITE_URL}/portfolio/lonely-radar` },
+        ]}
+      />
       <article>
         <Opening />
 
