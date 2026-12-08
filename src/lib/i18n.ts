@@ -15,7 +15,8 @@ export function createI18n(lng: Lang): I18n {
     supportedLngs: [...LANGS],
     interpolation: { escapeValue: false },
     react: { useSuspense: false },
-    initImmediate: false,
+    // i18next 27: initImmediate 가 initAsync 로 이름이 바뀌었다. 동기 초기화여야 서버 첫 렌더에 번역이 들어간다.
+    initAsync: false,
   });
   return instance;
 }
