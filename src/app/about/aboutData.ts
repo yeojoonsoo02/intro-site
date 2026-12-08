@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebaseAdmin';
 import { DEFAULT_PROFILES } from '@/features/profile/defaultProfiles';
 import type { Profile } from '@/features/profile/profile.model';
 import { cachedByKey } from '@/lib/cached';
+import type { DocumentData } from 'firebase-admin/firestore';
 
 // /about이 쓰는 데이터를 서버에서 직접 읽는다.
 //
@@ -38,7 +39,7 @@ export interface AboutData {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-function list(data: FirebaseFirestore.DocumentData | undefined, key: string): Record<string, unknown>[] {
+function list(data: DocumentData | undefined, key: string): Record<string, unknown>[] {
   const raw = data?.[key];
   return Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
 }
