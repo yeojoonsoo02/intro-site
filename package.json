@@ -43,7 +43,8 @@
     "typescript": "^5"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "jwks-rsa": "^3.2.0"
   },
   "engines": {
     "node": ">=22"
