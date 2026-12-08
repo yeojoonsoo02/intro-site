@@ -25,17 +25,8 @@ const BOARD = join(homedir(), '.claude/control/board.md')
 const DRY = process.argv.includes('--dry')
 
 // 상황판 열쇠말 → 공개 문장. 순서는 같은 횟수일 때의 우선순위.
+// 2026-12-08 사용자 결정: 공개하는 주제는 이 둘뿐(시험·해커톤·발표·SNS·LocalDeck·책은 뺌). 늘리기 전에 묻는다.
 const TOPICS = [
-  {
-    keys: /시험 사이트|기말|TOEIC|컴넷|exam\b/,
-    ko: '기말고사 준비 — 직접 만든 공부 사이트에 과목별 정리와 퀴즈를 쌓는 중',
-    en: 'Studying for finals with a quiz site I built for my own courses',
-  },
-  {
-    keys: /Codegeist|codegeist|Tollgate|tollgate/,
-    ko: 'Atlassian Codegeist 해커톤 출품작(Jira 앱) 마무리',
-    en: 'Wrapping up my Atlassian Codegeist hackathon entry, a Jira app',
-  },
   {
     keys: /편집실|editdesk/,
     ko: '여행 영상을 롱폼·쇼츠로 자동 편집해 주는 내 도구 다듬기',
@@ -45,26 +36,6 @@ const TOPICS = [
     keys: /핏체크|Fitto|졸작/,
     ko: '졸업작품 후보 — 내 몸에 맞는 옷 치수를 찾아 주는 서비스 실험',
     en: 'Capstone candidate: experimenting with a service that finds the right clothing size',
-  },
-  {
-    keys: /인공지능응용|발표 ?대본/,
-    ko: '이상 탐지 팀 프로젝트 발표 준비',
-    en: 'Preparing a team project talk on anomaly detection',
-  },
-  {
-    keys: /sns-성장|SNS|유튜브|인스타/,
-    ko: '유튜브·인스타에 꾸준히 올릴 계획 세우기',
-    en: 'Planning a steady posting routine for YouTube and Instagram',
-  },
-  {
-    keys: /LocalDeck/,
-    ko: '맥에서 쓰는 단축 패널 앱 LocalDeck 손보기',
-    en: 'Tinkering with LocalDeck, my quick-panel app for the Mac',
-  },
-  {
-    keys: /책정리|Floating 책/,
-    ko: '책을 읽으며 정리하는 앱 만들기',
-    en: 'Building an app for taking notes while reading',
   },
 ]
 const MAX_DOING = 5
