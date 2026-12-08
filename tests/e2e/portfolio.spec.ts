@@ -45,7 +45,7 @@ test.describe('영어 사용자', () => {
 
   test('포트폴리오에서 언어를 바꿔도 없는 주소(/ja/portfolio)로 가지 않는다', async ({ page }) => {
     await page.goto('/portfolio');
-    await page.getByRole('button', { name: 'menu' }).click();
+    await page.locator('button[aria-controls="site-menu"]').click();
     // 설정 묶음을 펼친 뒤 언어 버튼을 누른다.
     await page.locator('button', { hasText: /^(설정|Settings)$/ }).click();
     await page.getByRole('button', { name: /^JA\b/ }).click();
