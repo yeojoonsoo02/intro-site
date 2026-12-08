@@ -7,6 +7,7 @@ import AboutHubCards from './AboutHubCards';
 import { AboutWhy, AboutSummary } from './AboutFacts';
 import AboutInterests from './AboutInterests';
 import AboutRecentPosts from './AboutRecentPosts';
+import AboutNow from './AboutNow';
 import { getAboutData } from './aboutData';
 import { getLabels } from './labels';
 import { getFactLabels } from './factLabels';
@@ -73,6 +74,9 @@ export default async function AboutContent({
 
         {/* 요약 바로 다음에 둔다 — "지금도 활동 중"이라는 신호는 이력 나열보다 먼저 와야
             효과가 있다. 외부 RSS라 실패하면 컴포넌트가 스스로 null을 반환해 사라진다. */}
+        {/* 근황 두 칸: 이번 주 하는 일(자동) → 블로그 글. 둘 다 데이터가 없으면 스스로 사라진다. */}
+        <AboutNow lang={lang} />
+
         <AboutRecentPosts lang={lang} />
 
         {data.skills.length > 0 && (

@@ -1,0 +1,198 @@
+// /about 「지금 하는 일(Now)」 칸을 만든다 — 하루 한 번 launchd(com.mhy.site-now)가 돌린다.
+//
+//   npm run now:update            → Firestore site_now/current 에 쓴다
+//   npm run now:update -- --dry   → 쓰지 않고 결과만 출력
+//
+// 출처는 둘이다.
+//   1. 공개 GitHub — yeojoonsoo02·chatgptkrguide 의 공개 저장소 중 지난 7일 커밋. 이미 공개된 글이다.
+//   2. 이 맥의 작업 상황판 ~/.claude/control/board.md — 비공개 파일이다. 여기서는 원문을 한 글자도 옮기지
+//      않는다. 아래 TOPICS 에 적어 둔 주제의 열쇠말이 지난 7일 칸에 몇 번 나왔는지만 세고, 화면에는
+//      TOPICS 에 미리 써 둔 문장만 나간다. 고객·금액·개인 일정·비공개 프로젝트 이름은 TOPICS 에 넣지 않는다.
+//      새 주제를 넣을 때도 "공개해도 되는 일반 문장"만 쓴다.
+//
+// 요약 모델은 쓰지 않는다(규칙 기반). 사이트는 10분 캐시로 이 문서를 읽으니 재배포는 필요 없다.
+
+import { readFileSync, existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { initializeApp, cert } from 'firebase-admin/app'
+import { getFirestore } from 'firebase-admin/firestore'
+
+const DAYS = 7
+const OWNERS = ['yeojoonsoo02', 'chatgptkrguide']
+const BOARD = join(homedir(), '.claude/control/board.md')
+const DRY = process.argv.includes('--dry')
+
+// 상황판 열쇠말 → 공개 문장. 순서는 같은 횟수일 때의 우선순위.
+const TOPICS = [
+  {
+    keys: /시험 사이트|기말|TOEIC|컴넷|exam\b/,
+    ko: '기말고사 준비 — 직접 만든 공부 사이트에 과목별 정리와 퀴즈를 쌓는 중',
+    en: 'Studying for finals with a quiz site I built for my own courses',
+  },
+  {
+    keys: /Codegeist|codegeist|Tollgate|tollgate/,
+    ko: 'Atlassian Codegeist 해커톤 출품작(Jira 앱) 마무리',
+    en: 'Wrapping up my Atlassian Codegeist hackathon entry, a Jira app',
+  },
+  {
+    keys: /편집실|editdesk/,
+    ko: '여행 영상을 롱폼·쇼츠로 자동 편집해 주는 내 도구 다듬기',
+    en: 'Improving my own tool that auto-edits travel footage into long videos and shorts',
+  },
+  {
+    keys: /핏체크|Fitto|졸작/,
+    ko: '졸업작품 후보 — 내 몸에 맞는 옷 치수를 찾아 주는 서비스 실험',
+    en: 'Capstone candidate: experimenting with a service that finds the right clothing size',
+  },
+  {
+    keys: /인공지능응용|발표 ?대본/,
+    ko: '이상 탐지 팀 프로젝트 발표 준비',
+    en: 'Preparing a team project talk on anomaly detection',
+  },
+  {
+    keys: /sns-성장|SNS|유튜브|인스타/,
+    ko: '유튜브·인스타에 꾸준히 올릴 계획 세우기',
+    en: 'Planning a steady posting routine for YouTube and Instagram',
+  },
+  {
+    keys: /LocalDeck/,
+    ko: '맥에서 쓰는 단축 패널 앱 LocalDeck 손보기',
+    en: 'Tinkering with LocalDeck, my quick-panel app for the Mac',
+  },
+  {
+    keys: /책정리|Floating 책/,
+    ko: '책을 읽으며 정리하는 앱 만들기',
+    en: 'Building an app for taking notes while reading',
+  },
+]
+const MAX_DOING = 5
+
+// 커밋 제목 중 화면에 올리지 않을 것 — 금액·외주 조건 같은 이야기
+const PRIVATE_SUBJECT = /가격|금액|견적|외주|매출|수입|고객|\d[\d,]*\s*(원|만원)|₩/
+const NOTE_TYPES = /^(feat|fix|perf)(\(.+?\))?!?:\s*/
+
+const since = new Date(Date.now() - DAYS * 86400_000)
+
+// ── 상황판 ───────────────────────────────────────────
+
+/** "## 12-08 6차" 같은 제목의 날짜. 연도가 없어 오늘 기준으로 붙인다. */
+function headingDate(line, now) {
+  const m = /(?:^|[^\d])(\d{2})-(\d{2})(?!\d)/.exec(line)
+  if (!m) return null
+  const d = new Date(now.getFullYear(), Number(m[1]) - 1, Number(m[2]))
+  if (d.getTime() > now.getTime() + 2 * 86400_000) d.setFullYear(d.getFullYear() - 1)
+  return d
+}
+
+function doingFromBoard() {
+  if (!existsSync(BOARD)) return []
+  const now = new Date()
+  const counts = new Map()
+  let inWindow = false
+  for (const line of readFileSync(BOARD, 'utf8').split('\n')) {
+    if (line.startsWith('## ')) {
+      const d = headingDate(line, now)
+      // 날짜 없는 칸(결정 대기·할 일 목록)은 세지 않는다
+      inWindow = Boolean(d && d >= new Date(since.getFullYear(), since.getMonth(), since.getDate()))
+      continue
+    }
+    if (!inWindow) continue
+    TOPICS.forEach((topic, i) => {
+      if (topic.keys.test(line)) counts.set(i, (counts.get(i) ?? 0) + 1)
+    })
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, MAX_DOING)
+    .map(([i]) => TOPICS[i])
+}
+
+// ── 공개 GitHub ──────────────────────────────────────
+
+function gh(path) {
+  // gh 가 있으면 로그인 토큰으로(한도 넉넉), 없으면 익명 API. 둘 다 공개 저장소만 본다.
+  try {
+    return JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+  } catch {
+    return null
+  }
+}
+
+async function getJson(path) {
+  const viaGh = gh(path)
+  if (viaGh) return viaGh
+  const res = await fetch(`https://api.github.com/${path}`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'intro-site-now' },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!res.ok) throw new Error(`GitHub ${res.status} ${path}`)
+  return res.json()
+}
+
+const hasHangul = (s) => /[가-힣]/.test(s)
+
+async function shippedFromGitHub() {
+  const out = []
+  for (const owner of OWNERS) {
+    const repos = await getJson(`users/${owner}/repos?type=owner&sort=pushed&per_page=30`)
+    for (const repo of repos) {
+      if (repo.private || repo.fork || new Date(repo.pushed_at) < since) continue
+      const seen = new Map()
+      for (const author of OWNERS) {
+        const commits = await getJson(
+          `repos/${repo.full_name}/commits?since=${since.toISOString()}&author=${author}&per_page=100`,
+        )
+        for (const c of commits) seen.set(c.sha, c.commit.message.split('\n')[0].trim())
+      }
+      if (seen.size === 0) continue
+      const subjects = [...seen.values()].filter((s) => !/^Merge /.test(s))
+      const notes = subjects
+        .filter((s) => NOTE_TYPES.test(s) && !PRIVATE_SUBJECT.test(s))
+        .map((s) => s.replace(NOTE_TYPES, ''))
+      out.push({
+        repo: repo.name,
+        url: repo.html_url,
+        commits: seen.size,
+        ko: notes.slice(0, 3),
+        // 영어판에는 한국어 제목을 그대로 내지 않는다. 영어 제목이 없으면 저장소 설명으로 대신한다.
+        en: notes.filter((s) => !hasHangul(s)).slice(0, 3),
+        about: repo.description && !hasHangul(repo.description) ? repo.description : '',
+      })
+    }
+  }
+  return out.sort((a, b) => b.commits - a.commits)
+}
+
+// ── 저장 ─────────────────────────────────────────────
+
+const doing = doingFromBoard()
+const shipped = await shippedFromGitHub()
+const doc = {
+  updatedAt: new Date().toISOString(),
+  since: since.toISOString(),
+  ko: {
+    doing: doing.map((t) => t.ko),
+    shipped: shipped.map(({ repo, url, commits, ko }) => ({ repo, url, commits, notes: ko })),
+  },
+  en: {
+    doing: doing.map((t) => t.en),
+    shipped: shipped.map(({ repo, url, commits, en, about }) => ({
+      repo,
+      url,
+      commits,
+      notes: en.length ? en : about ? [about] : [],
+    })),
+  },
+}
+
+if (DRY) {
+  console.log(JSON.stringify(doc, null, 2))
+} else {
+  const key = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
+  if (!key) throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY 미설정')
+  const db = getFirestore(initializeApp({ credential: cert(JSON.parse(key)) }))
+  await db.collection('site_now').doc('current').set(doc)
+  console.log(`[now] ${doc.updatedAt} 진행 중 ${doing.length} · 공개 저장소 ${shipped.length}`)
+}
