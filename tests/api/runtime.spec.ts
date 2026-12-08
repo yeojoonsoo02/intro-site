@@ -47,7 +47,7 @@ test.describe('구조화 데이터', () => {
   const types = async (request: import('@playwright/test').APIRequestContext, path: string): Promise<string[]> => {
     // 봇 UA 로 가져와야 언어 리디렉트 없이 원본을 본다.
     const html = await (await request.get(path, { headers: { 'User-Agent': 'Googlebot/2.1' } })).text();
-    return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1])['@type']);
+    return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])['@type']);
   };
 
   test('홈에만 ProfilePage 가 있다', async ({ request }) => {
