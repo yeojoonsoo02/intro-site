@@ -114,6 +114,17 @@ npm run persona:eval -- <라벨>  # 챗봇 말투 평가 (Gemini 58회 호출, �
 
 **콘텐츠 정본.** 챗봇 정본은 `src/data/knowledge.ts`, 화면 데이터는 Firestore(`portfolio/*_{lang}`, `profiles/main_{lang}`). 영문 표기는 "Yeo Junsu"(여권 철자, 2026-11-19 유튜브 채널과 통일. 이전 표기 Junsu Yeo·Yeojunsu는 alternateName·키워드로만), 직업은 "대학생 개발자", 기술 스택은 세 곳(knowledge·Firestore skills·JSON-LD)이 같은 합집합을 갖는다. 하나를 고치면 셋을 같이 고친다.
 
+### 의존성·서버 코드를 바꿨으면 미리보기에서 먼저 확인 (2026-12-08)
+
+`npm run check:preview` — 지금 브랜치를 Vercel 미리보기(운영 아님)로 올리고, 그 배포된 런타임에서 `tests/` 전체를 돌린다.
+이미 있는 미리보기 주소가 있으면 `scripts/preview-check.sh <주소>`.
+
+- 왜: firebase-admin 14로 올렸을 때 로컬 build·e2e는 다 통과했는데 Vercel 런타임에서만 `ERR_REQUIRE_ESM`으로 죽어 운영 API가 4분간 500이었다. 사전 렌더된 화면은 멀쩡해서 화면 시험으로는 안 잡힌다.
+- `tests/api/runtime.spec.ts`가 `/api/portfolio`·`/api/visits`·`/api/inquiry`를 실제로 부른다. 모델 호출·방문 수 증가·문의 저장은 일어나지 않는다.
+- `firebase-admin`·`firebase`·`next`·`jose` 계열을 올리거나 `src/lib/firebaseAdmin.ts`, `src/app/api/**`를 고쳤으면 main에 push하기 전에 반드시 돌린다.
+- `package.json`의 `overrides`(`jwks-rsa` 3.x, `@grpc/grpc-js`)는 이 문제 때문에 있다. 지우기 전에 미리보기에서 확인한다.
+- firebase-admin 14는 Node 22 이상. 이 맥 기본 Node(20)로 `npm i` 하면 `@google-cloud/firestore`가 조용히 빠진다 → `PATH=/opt/homebrew/bin:$PATH`.
+
 ## 7. TnB (옛 TemuTemu 팀 공간, task.yeojoonsoo02.com)
 
 2026-09-21에 별도 프로젝트로 분리했다 — 지금은 `Work/ETC/task.yeojoonsoo02`(GitHub `chatgptkrguide/TnB-task`, Vercel 프로젝트 `tnb`, 2026-10-01 이름 변경 · 2026-10-07 로컬 폴더 이름을 `TnB`에서 바꿈). 이 저장소에는 옛 링크(`/task`, `/task.html`, `/task-timetable.html`)를 새 도메인으로 넘기는 리디렉트만 남아 있다(`next.config.ts`).

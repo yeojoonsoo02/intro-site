@@ -14,7 +14,8 @@
     "embeddings:build": "node --env-file=.env.local scripts/build-embeddings.mjs",
     "profile:sync": "node --env-file=.env.local scripts/export-profile.mjs",
     "now:update": "node --env-file=.env.local scripts/now-update.mjs",
-    "persona:eval": "tsx --env-file=.env.local scripts/persona-eval.ts"
+    "persona:eval": "tsx --env-file=.env.local scripts/persona-eval.ts",
+    "check:preview": "scripts/preview-check.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.121.0",
@@ -43,7 +44,8 @@
     "typescript": "^5"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "jwks-rsa": "^3.2.0"
   },
   "engines": {
     "node": ">=22"
