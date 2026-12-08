@@ -48,7 +48,7 @@ test.describe('영어 사용자', () => {
     await page.getByRole('button', { name: 'menu' }).click();
     // 설정 묶음을 펼친 뒤 언어 버튼을 누른다.
     await page.locator('button', { hasText: /^(설정|Settings)$/ }).click();
-    await page.getByRole('button', { name: 'JA', exact: true }).click();
+    await page.getByRole('button', { name: /^JA\b/ }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
     expect(new URL(page.url()).pathname).toBe('/portfolio');
   });

@@ -128,8 +128,8 @@ function LanguagePicker({ onSelect }: { onSelect: (code: string) => void }): JSX
             <button
               key={code}
               title={LANG_LABELS[code]}
-              aria-label={LANG_LABELS[code]}
-              lang={code}
+              // 보이는 글자(JA)가 읽히는 이름에도 들어 있어야 음성 명령으로 누를 수 있다(WCAG 2.5.3).
+              aria-label={`${code.toUpperCase()} ${LANG_LABELS[code]}`}
               aria-pressed={active}
               onClick={() => onSelect(code)}
               className="w-full min-w-0 py-1.5 rounded-md text-[0.8125rem] font-medium transition-colors"
