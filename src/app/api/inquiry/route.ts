@@ -17,7 +17,7 @@ const RETENTION_MS = 365 * 24 * 60 * 60 * 1000
 
 const PRODUCT_LABEL: Record<InquiryProduct, string> = {
   landing: '랜딩·소개 웹사이트',
-  viral: '참여형 바이럴 페이지 + 릴스',
+  viral: '참여형 이벤트 페이지 + 홍보 릴스',
   other: '기타·잘 모름',
 }
 const BUDGET_LABEL: Record<InquiryBudget, string> = {
