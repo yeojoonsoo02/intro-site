@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import AboutContent from './AboutContent';
 import { safeJsonLd } from '@/lib/seo-utils';
-import { OG_IMAGES } from '@/components/seo/ogMeta';
+import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
 import { BCP47, hreflangFor, langUrl, OG_LOCALE, SITE_URL, type Lang } from '@/lib/site';
 
 // /about은 9개 언어 전부 있다. 본문(AboutContent)은 공유하고 언어별로 다른 건
@@ -74,9 +74,11 @@ export function buildAboutMetadata(lang: Lang): Metadata {
   const m = ABOUT_META[lang];
   const url = langUrl(lang, 'about');
   return {
-    title: m.title,
+    // 루트 템플릿('%s | 여준수')을 타면 "Yeo Junsu (여준수) — About | 여준수"처럼 이름이 두 번 나온다.
+    title: { absolute: m.title },
     description: m.description,
     alternates: { canonical: url, languages: hreflangFor('about') },
+    twitter: { card: 'summary_large_image', title: m.title, description: m.description, images: TWITTER_IMAGES },
     openGraph: {
       type: 'profile',
       title: m.title,

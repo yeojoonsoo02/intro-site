@@ -14,6 +14,7 @@
   --ink: #1c1f26;
   --ink-2: #4b5260;
   --muted: #6b7382;
+  --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
   /* 선 */
   --rule: #d9dee6;
   /* 강조 — 흰 배경 대비 5.2:1 */
@@ -66,6 +67,7 @@ html.dark {
   --ink: #e8e9ec;
   --ink-2: #b6bcc7;
   --muted: #8a92a0;
+  --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
   --rule: #2e3340;
   --accent: #ef8b76;
   --accent-strong: #f4a593;
@@ -87,6 +89,7 @@ html.dark {
     --ink: #e8e9ec;
     --ink-2: #b6bcc7;
     --muted: #8a92a0;
+    --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
     --rule: #2e3340;
     --accent: #ef8b76;
     --accent-strong: #f4a593;
@@ -111,6 +114,7 @@ html:has(.theme-classic) {
   --ink: #171717;
   --ink-2: #404040;
   --muted: #5b6a7f;
+  --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
   --rule: #e5e7eb;
   --accent: #2563eb;
   --accent-strong: #1d4ed8;
@@ -127,6 +131,7 @@ html.dark:has(.theme-classic) {
   --ink: #ededed;
   --ink-2: #c4c4cc;
   --muted: #a1a1aa;
+  --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
   --rule: #3f3f46;
   --accent: #60a5fa;
   --accent-strong: #3b82f6;
@@ -144,6 +149,7 @@ html.dark:has(.theme-classic) {
     --ink: #ededed;
     --ink-2: #c4c4cc;
     --muted: #a1a1aa;
+    --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
     --rule: #3f3f46;
     --accent: #60a5fa;
     --accent-strong: #3b82f6;
@@ -234,12 +240,35 @@ html.dark:has(.theme-classic) {
   input, textarea, select {
     min-height: 44px;
     border-radius: var(--r-md);
-    border: 1px solid var(--rule);
+    /* 입력 칸 경계는 3:1 이상이어야 한다(WCAG 1.4.11). 구분선용 --rule(1.3:1)보다 진한 값을 쓴다. */
+    border: 1px solid var(--field-rule);
     padding: 0.75rem 1rem;
     font-size: 1rem;
     background: var(--surface);
     color: var(--ink);
     transition: border-color 0.15s ease;
+  }
+
+  /* 자리 표시 글자는 흐리게 깔린 ink 50%(3.2:1)였다 — 읽을 수 있게 muted(4.5:1 이상)로. */
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 100;
+    padding: 0.625rem 1rem;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--field-rule);
+    transform: translateY(-200%);
+  }
+  .skip-link:focus {
+    transform: none;
   }
 
   input:focus, textarea:focus, select:focus {
@@ -390,6 +419,7 @@ html.dark:has(.theme-classic) {
     --ink: #111;
     --ink-2: #333;
     --muted: #555;
+    --field-rule: color-mix(in srgb, var(--muted) 82%, var(--surface));
     --rule: #ccc;
     --accent: #b5402c;
     --accent-soft: #f7e6e1;

@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     images: OG_IMAGES,
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
     images: TWITTER_IMAGES,

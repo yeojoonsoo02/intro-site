@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: OG_IMAGES,
   },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
 };
 
 export default function SeniorCatDemoPage(): JSX.Element {

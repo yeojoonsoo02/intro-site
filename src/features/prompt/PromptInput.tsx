@@ -41,7 +41,7 @@ const PromptInput = forwardRef<HTMLInputElement, PromptInputProps>(function Prom
           className="w-full px-3.5 py-2.5 pr-14 transition-colors disabled:opacity-50"
           style={{
             background: 'var(--surface)',
-            border: '1px solid var(--rule)',
+            border: '1px solid var(--field-rule)',
             color: 'var(--ink)',
             fontSize: '16px',
             borderRadius: 'var(--r-md)',

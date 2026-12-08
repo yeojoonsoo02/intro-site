@@ -21,6 +21,8 @@ const MessageList = forwardRef<HTMLDivElement, MessageListProps>(function Messag
       className="max-h-[min(15rem,32dvh)] sm:max-h-72 overflow-y-auto space-y-2 scroll-smooth overscroll-contain"
       role="log"
       aria-live="polite"
+      // 글자 단위로 자라는 답을 조각조각 읽지 않게, 기다리는 동안은 바쁨으로 표시한다.
+      aria-busy={loading}
     >
       {messages.length === 0 && !loading && (
         <SuggestionsPanel onPick={onSuggestionClick} />
@@ -55,8 +57,9 @@ function TypingIndicator(): JSX.Element {
       className="text-[0.9375rem] max-w-[85%] sm:max-w-[75%] mr-auto px-3.5 py-2 rounded-xl rounded-bl-sm"
       style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}
     >
-      {t('typing')}
-      {'.'.repeat(dots)}
+      <span role="status">{t('typing')}</span>
+      {/* 0.5초마다 바뀌는 점은 장식이다 — 읽기 프로그램이 반복해서 읽지 않게 감춘다. */}
+      <span aria-hidden="true">{'.'.repeat(dots)}</span>
     </div>
   )
 }

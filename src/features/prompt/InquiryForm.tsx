@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { InquiryPrefill } from './inquiryPrefill'
 import { INQUIRY_BUDGETS, INQUIRY_PRODUCTS, type InquiryBudget, type InquiryProduct } from './inquiryOptions'
@@ -31,6 +31,12 @@ export default function InquiryForm({ onClose, prefill }: InquiryFormProps): JSX
   // 사람 눈에는 안 보이는 칸. 봇이 채우면 서버가 조용히 버린다.
   const [website, setWebsite] = useState('')
   const [status, setStatus] = useState<Status>('idle')
+
+  // '문의 남기기' 버튼은 폼이 열리며 사라진다 — 포커스를 제목으로 옮겨 읽기 시작점을 준다.
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    titleRef.current?.focus()
+  }, [])
 
   const canSend = contact.trim().length >= 3 && message.trim().length >= 5 && agree && status !== 'sending'
 
@@ -78,14 +84,14 @@ export default function InquiryForm({ onClose, prefill }: InquiryFormProps): JSX
   }
 
   const fieldCls = 'w-full text-[0.9375rem] px-3 py-2 rounded-md'
-  const fieldStyle = { border: '1px solid var(--rule)', background: 'var(--surface)', color: 'var(--ink)' }
+  const fieldStyle = { border: '1px solid var(--field-rule)', background: 'var(--surface)', color: 'var(--ink)' }
   const labelCls = 'block text-[0.8125rem] mb-1'
   const labelStyle = { color: 'var(--ink-2)' }
 
   return (
     <form onSubmit={submit} className="space-y-3" aria-labelledby="inquiry-title">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="inquiry-title" className="text-[1rem] font-semibold" style={{ color: 'var(--ink)' }}>
+        <h2 id="inquiry-title" ref={titleRef} tabIndex={-1} className="text-[1rem] font-semibold outline-none" style={{ color: 'var(--ink)' }}>
           {t('inquiryTitle')}
         </h2>
         <button type="button" onClick={onClose} className="text-[0.8125rem]" style={{ color: 'var(--muted)' }}>
@@ -137,6 +143,7 @@ export default function InquiryForm({ onClose, prefill }: InquiryFormProps): JSX
         <textarea
           id="inq-message"
           required
+          aria-required="true"
           rows={4}
           maxLength={MESSAGE_MAX}
           value={message}
@@ -201,6 +208,7 @@ export default function InquiryForm({ onClose, prefill }: InquiryFormProps): JSX
           <input
             id="inq-contact"
             required
+            aria-required="true"
             maxLength={120}
             value={contact}
             onChange={(e) => setContact(e.target.value)}

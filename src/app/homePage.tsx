@@ -3,7 +3,7 @@ import Link from 'next/link';
 import LangInit from '@/lib/LangInit';
 import { hreflangFor, langPath, langUrl, OG_LOCALE, type Lang } from '@/lib/site';
 import { getLabels } from './about/labels';
-import { OG_IMAGES } from '@/components/seo/ogMeta';
+import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
 import { getHomeData } from './homeData';
 import ChatCtaButton from '@/features/prompt/ChatCtaButton';
 import FlippableProfileCard from '@/features/profile/FlippableProfileCard';
@@ -112,6 +112,8 @@ export function buildHomeMetadata(lang: Lang): Metadata {
       url: langUrl(lang),
       images: OG_IMAGES,
     },
+    // twitter 를 따로 주지 않으면 루트의 한국어 카드를 물려받아 /en·/ja 공유 미리보기가 한국어로 나온다.
+    twitter: { card: 'summary_large_image', title: m.ogTitle, description: m.ogDescription, images: TWITTER_IMAGES },
     alternates: { canonical: langUrl(lang), languages: hreflangFor() },
   };
 }

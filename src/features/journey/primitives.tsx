@@ -1,4 +1,7 @@
 import Image from 'next/image';
+import { JOURNEY_ITEMS } from './journey.data';
+
+const FIRST_PHOTO = JOURNEY_ITEMS[0]?.photos[0];
 
 export function Era({ children }: { children: React.ReactNode }): JSX.Element {
   return (
@@ -70,6 +73,8 @@ export function Photo({ src, alt, aspect, sizes }: PhotoProps): JSX.Element {
         alt={alt}
         fill
         sizes={sizes}
+        // 첫 사진은 폰 첫 화면에 보이는 가장 큰 요소(LCP)다. 늦게 불러오면 LCP가 4.6초였다.
+        priority={src === FIRST_PHOTO}
         className="object-cover transition-transform duration-[700ms] ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />
     </figure>

@@ -1,4 +1,9 @@
 {
+  "menu": "Menu",
+  "nowTitle": "En ce moment",
+  "nowUpdated": "Mis à jour automatiquement le {{date}} · d'après mes commits publics et mon journal de travail",
+  "nowShipped": "Commits publics cette semaine",
+  "nowCommits": "{{n}} commits",
   "prompt": "Chat IA",
   "signIn": "Se connecter",
   "logout": "Se déconnecter",

@@ -33,7 +33,10 @@ export default function TopBarMenu({ onOpenPrompt }: TopBarMenuProps): JSX.Eleme
       }
     }
     const handleEscape = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setMenuOpen(false)
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      // 메뉴 안에 있던 포커스가 사라지지 않게 여는 버튼으로 돌려준다.
+      menuRef.current?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus()
     }
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleEscape)
@@ -91,6 +94,7 @@ export default function TopBarMenu({ onOpenPrompt }: TopBarMenuProps): JSX.Eleme
 
         {menuOpen && (
           <div
+            id="site-menu"
             className="absolute right-0 mt-2 w-60 overflow-hidden backdrop-blur flex flex-col text-[0.9375rem]"
             style={{
               background: 'var(--surface)',
@@ -153,12 +157,14 @@ function MenuTrigger({
   open: boolean
   onToggle: () => void
 }): JSX.Element {
+  const { t } = useTranslation()
   return (
     <button
       type="button"
-      aria-label="menu"
+      // 펼쳐지는 건 role=menu 가 아니라 링크·버튼 묶음이라 aria-haspopup 은 달지 않는다.
+      aria-label={t('menu', { defaultValue: 'Menu' })}
       aria-expanded={open}
-      aria-haspopup="true"
+      aria-controls="site-menu"
       onClick={onToggle}
       className="w-11 h-11 flex items-center justify-center rounded-full backdrop-blur transition-colors"
       style={{

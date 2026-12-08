@@ -1,4 +1,9 @@
 {
+  "menu": "Menü",
+  "nowTitle": "Aktuell",
+  "nowUpdated": "Automatisch aktualisiert am {{date}} · aus öffentlichen Commits und meinem Arbeitsprotokoll",
+  "nowShipped": "Öffentliche Commits dieser Woche",
+  "nowCommits": "{{n}} Commits",
   "prompt": "KI-Chat",
   "signIn": "Anmelden",
   "logout": "Abmelden",

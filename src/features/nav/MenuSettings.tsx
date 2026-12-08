@@ -86,12 +86,13 @@ function ThemePicker({
           return (
             <button
               key={opt.key}
+              aria-pressed={active}
               onClick={() => onSelect(opt.key)}
               className="flex-1 flex items-center justify-center py-1.5 rounded-md text-sm transition-colors"
               style={
                 active
                   ? {
-                      background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                      background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
                       color: 'var(--primary)',
                     }
                   : { color: 'var(--muted)' }
@@ -127,12 +128,15 @@ function LanguagePicker({ onSelect }: { onSelect: (code: string) => void }): JSX
             <button
               key={code}
               title={LANG_LABELS[code]}
+              aria-label={LANG_LABELS[code]}
+              lang={code}
+              aria-pressed={active}
               onClick={() => onSelect(code)}
               className="w-full min-w-0 py-1.5 rounded-md text-[0.8125rem] font-medium transition-colors"
               style={
                 active
                   ? {
-                      background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                      background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
                       color: 'var(--primary)',
                     }
                   : { color: 'var(--muted)' }

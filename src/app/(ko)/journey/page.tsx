@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import JourneyGallery from '@/features/journey/JourneyGallery';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES } from '@/components/seo/ogMeta';
+import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
 
 export const metadata: Metadata = {
   title: '여준수 — 성장 기록 (Journey)',
@@ -13,7 +13,15 @@ export const metadata: Metadata = {
     title: '여준수 — 성장 기록',
     description: '여준수의 시기별 사진 기록',
     url: `${SITE_URL}/journey`,
+    locale: 'ko_KR',
+    siteName: '여준수 | 자기소개 사이트',
     images: OG_IMAGES,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '여준수 — 성장 기록',
+    description: '여준수의 시기별 사진 기록',
+    images: TWITTER_IMAGES,
   },
 };
 

@@ -33,6 +33,29 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
     if (panelRef.current) panelRef.current.inert = !open
   }, [open])
 
+  // 닫으면 열기 전에 있던 자리(메뉴 버튼·본문의 버튼)로 포커스를 돌려준다. 안 그러면 Esc 뒤 포커스가 사라진다.
+  const openerRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (open) {
+      const el = document.activeElement
+      openerRef.current = el instanceof HTMLElement && el !== document.body ? el : null
+      return
+    }
+    const opener = openerRef.current
+    openerRef.current = null
+    // 사용자가 이미 다른 곳을 눌러 포커스를 옮겼으면 건드리지 않는다.
+    const active = document.activeElement
+    const lost = !active || active === document.body || Boolean(panelRef.current?.contains(active))
+    if (opener?.isConnected && lost) opener.focus()
+  }, [open])
+
+  // 답을 기다리는 동안 입력창이 잠기면 포커스가 떨어진다 — 답이 끝나면 다시 입력창으로.
+  const wasLoading = useRef(false)
+  useEffect(() => {
+    if (wasLoading.current && !loading && open && !inquiryOpen) inputRef.current?.focus()
+    wasLoading.current = loading
+  }, [loading, open, inquiryOpen])
+
   useEffect(() => {
     if (!open) return
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -58,6 +81,9 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
   return (
     <div
       ref={panelRef}
+      // 페이지 위에 겹쳐 뜨지만 뒤쪽을 막지 않는 패널이라 aria-modal 은 주지 않는다.
+      role="dialog"
+      aria-label={t('prompt')}
       // 키보드가 뜨면 가용 높이가 ~300px로 줄어 헤더(닫기 버튼)가 화면 밖으로 밀렸다.
       // 뷰포트 기준 상한 + 스크롤로 항상 닫을 수 있게 한다.
       // 닫힌 패널은 화면 아래로 밀어 둘 뿐이라 전체 페이지 캡처·바닥 당김(오버스크롤)에서 펼쳐진 채로 보였다 → 미끄러져 내려간 뒤 숨긴다.

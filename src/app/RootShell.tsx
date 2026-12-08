@@ -17,6 +17,12 @@ const serif = Noto_Serif_KR({
 
 // <html>부터 프로바이더·상단 메뉴까지의 공통 껍데기. 루트 레이아웃 둘((ko)·[lang])과
 // global-not-found가 함께 쓴다 — 언어만 다르다.
+// 키보드 사용자가 메뉴를 건너 본문으로 바로 가는 링크. 포커스를 받을 때만 보인다(globals.css .skip-link).
+const SKIP_LABEL: Record<string, string> = {
+  ko: '본문으로 건너뛰기', en: 'Skip to content', ja: '本文へスキップ', zh: '跳到正文',
+  es: 'Saltar al contenido', fr: 'Aller au contenu', de: 'Zum Inhalt springen', pt: 'Ir para o conteúdo', ru: 'Перейти к содержимому',
+};
+
 export default function RootShell({
   lang,
   children,
@@ -39,12 +45,17 @@ export default function RootShell({
         />
       </head>
       <body className="antialiased relative">
+        <a href="#content" className="skip-link">
+          {SKIP_LABEL[lang] ?? SKIP_LABEL.en}
+        </a>
         <JsonLd lang={lang} />
         <ThemeProvider>
           <AuthProvider>
             <I18nProvider lang={lang}>
               <TopBar />
-              {children}
+              <div id="content" tabIndex={-1} className="outline-none">
+                {children}
+              </div>
             </I18nProvider>
           </AuthProvider>
         </ThemeProvider>

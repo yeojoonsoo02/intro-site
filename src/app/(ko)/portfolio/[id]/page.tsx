@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       type: 'article',
       images: OG_IMAGES,
     },
-    twitter: { card: 'summary', title, description, images: TWITTER_IMAGES },
+    twitter: { card: 'summary_large_image', title, description, images: TWITTER_IMAGES },
   }
 }
 

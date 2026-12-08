@@ -72,6 +72,8 @@ export default function ChatInviteBanner({
       }`}
       style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       aria-hidden={nearBottom}
+      // 숨긴 동안 안의 버튼에 Tab 이 가지 않게 한다.
+      inert={nearBottom}
     >
       <button
         type="button"

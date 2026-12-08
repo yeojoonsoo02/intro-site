@@ -1,4 +1,9 @@
 {
+  "menu": "菜单",
+  "nowTitle": "最近在做的事",
+  "nowUpdated": "{{date}} 自动更新 · 来自公开提交和工作记录",
+  "nowShipped": "本周公开提交",
+  "nowCommits": "{{n}} 次提交",
   "prompt": "AI聊天",
   "signIn": "登录",
   "logout": "登出",

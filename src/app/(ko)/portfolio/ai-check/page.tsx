@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     type: 'article',
     images: OG_IMAGES,
   },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
 };
 
 const DEMO = '/portfolio/ai-check/demo';
