@@ -2,7 +2,6 @@ import 'server-only';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { cachedByKey } from '@/lib/cached';
 import type { Lang } from '@/lib/site';
-import type { DocumentData } from 'firebase-admin/firestore';
 import type {
   Certification, Education, GoalItem, HobbyCategory, PersonalInfoItem,
   PortfolioHero, PortfolioSummary, Project, SkillCategory, TimelineItem, ValueQuote,
@@ -43,7 +42,7 @@ async function load(lang: Lang): Promise<PortfolioPayload | null> {
   const col = adminDb.collection('portfolio');
   const snaps = await Promise.all(DOCS.map((d) => col.doc(`${d}_${lang}`).get()));
 
-  const doc = (name: DocName): DocumentData | undefined =>
+  const doc = (name: DocName): FirebaseFirestore.DocumentData | undefined =>
     snaps[DOCS.indexOf(name)].data();
   const list = <T>(name: DocName, key: 'items' | 'categories'): T[] => {
     const raw = doc(name)?.[key];
