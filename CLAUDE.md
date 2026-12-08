@@ -23,7 +23,7 @@ Vercel 배포 (GitHub Actions `deploy.yml` — main push 시 type-check → lint
 /en /ja /zh /es /fr /de /pt /ru
 ```
 
-`src/middleware.ts`가 브라우저 `Accept-Language`를 보고 해당 로케일로 보낸다. **한국어 선호 사용자는 루트에 머문다.** `/ko`와 `/ko/*`는 접두사를 뗀 경로로 308 통합된다(`next.config.ts`).
+`src/proxy.ts`(옛 middleware.ts)가 브라우저 `Accept-Language`를 보고 해당 로케일로 보낸다. **한국어 선호 사용자는 루트에 머문다.** `/ko`와 `/ko/*`는 접두사를 뗀 경로로 308 통합된다(`next.config.ts`).
 
 **루트 레이아웃이 둘이다**(2026-10). 한국어 쪽은 라우트 그룹 `app/(ko)/`(홈·소개·여정·포트폴리오), 8개 로케일은 `app/[lang]/`(홈·소개, `generateStaticParams`). `app/layout.tsx`는 없다 — 각 레이아웃이 공통 껍데기 `app/RootShell.tsx`에 언어만 넘긴다. 예전엔 레이아웃 하나가 `<html lang>`을 정하려고 `headers()`로 경로를 읽었고, 그 한 줄 때문에 **모든 페이지가 요청마다 서버 렌더**됐다. 지금은 전부 사전 렌더 + 10분 재검증(`export const revalidate = 600`)이다. **레이아웃·페이지에서 `headers()`·`cookies()`를 읽으면 그 경로가 다시 동적 렌더로 돌아간다** — `npm run build` 출력에서 `ƒ`가 아니라 `○`/`●`인지 확인할 것. 두 루트 레이아웃 사이의 이동(`/` ↔ `/en`)은 전체 페이지 로드다(Next의 동작).
 
@@ -33,7 +33,7 @@ Vercel 배포 (GitHub Actions `deploy.yml` — main push 시 type-check → lint
 
 **홈은 회전 프로필 카드다**(2026-09-28, 본인 요청으로 9/10 개편 전 디자인 복원). 앞면은 profiles/main_{lang}(`app/homeData.ts`가 admin SDK로 읽고 10분 캐시), 뒷면은 챗코가 개발자 프로필 — Firestore dev_* 문서는 9/10에 삭제돼 `features/profile/devProfiles.ts` 코드 상수로 둔다(옛 데이터 그대로, 본인 결정). 카드 가장자리 좌우 스와이프, 또는 카드에 포커스한 뒤 좌우 화살표 키로 뒤집힌다(`useCardFlip`). 안 보이는 면은 `inert`다. 데이터는 서버에서 props로 넘기므로 /api/profile은 없다. 9/10 개편판 홈(대표 프로젝트 5:3·요즘·연락)은 `68d9d01`에 있다. **홈만 예전 색(파랑 강조·호박색 소개 선)이다** — `<main className="theme-classic">`가 있으면 `globals.css`의 `html:has(.theme-classic)`이 토큰을 바꾼다(메뉴·챗 패널 포함). 다른 페이지는 기본 팔레트.
 
-⚠️ **검색엔진·AI 크롤러는 리디렉트하지 않고 루트에 그대로 둔다** — `middleware.ts` 상단 `BOTS` 정규식이 그 장치다(googlebot·yeti·claudebot·gptbot·perplexitybot 등). 색인 안정성을 위한 의도된 동작이니 "봇 예외 처리가 왜 있지" 하고 지우지 말 것. 새 크롤러 UA를 추가할 일은 있어도 제거할 일은 없다.
+⚠️ **검색엔진·AI 크롤러는 리디렉트하지 않고 루트에 그대로 둔다** — `proxy.ts` 상단 `BOTS` 정규식이 그 장치다(googlebot·yeti·claudebot·gptbot·perplexitybot 등). 색인 안정성을 위한 의도된 동작이니 "봇 예외 처리가 왜 있지" 하고 지우지 말 것. 새 크롤러 UA를 추가할 일은 있어도 제거할 일은 없다.
 
 **지원 언어의 단일 출처는 `src/lib/site.ts`다**(`LANGS`·경로/hreflang·OG locale·BCP-47). 라우트·sitemap·IndexNow·미들웨어·API 언어 검증·JSON-LD가 전부 여기서 파생된다. 로케일을 추가하면 `site.ts`의 `LANGS`에 넣고, 문자열 표들 — `src/locales/{lang}.json` · `app/homePage.tsx` · `app/about/aboutPage.tsx` · `features/profile/defaultProfiles.ts` · `app/about/factLabels.ts` · `components/seo/schemas/{profilePage,website}.ts` · `components/seo/SEOProfile.tsx` — 를 채우면 타입 오류가 빠진 곳을 알려준다.
 
@@ -41,9 +41,9 @@ Vercel 배포 (GitHub Actions `deploy.yml` — main push 시 type-check → lint
 
 **i18n.** UI 문자열은 `src/locales/*.json`을 번들에 넣어 i18next `resources`로 준다(런타임 fetch·언어 감지 플러그인 없음). **서버는 요청마다 `createI18n(lang)` 인스턴스를 만든다**(`I18nProvider`가 layout에서 lang을 받음) — 모듈 싱글턴의 언어를 요청마다 바꾸면 동시 요청이 섞이고, 서버가 ko로만 렌더하면 /zh 등에서 하이드레이션이 깨진다(2026-09 실제 발생). 클라이언트는 `<html lang>`과 같은 언어로 시작하는 싱글턴. 언어 변경은 `lib/locale.ts`의 `setLocale(i18n, lang)`으로만(i18next·localStorage·`NEXT_LOCALE` 쿠키·`<html lang>`을 한 번에). 서버 컴포넌트는 같은 사전을 `app/about/labels.ts`로 읽는다.
 
-## 3. Next 16인데 `middleware.ts`를 쓰고 있다
+## 3. Next 16 — `proxy.ts`
 
-Next 16에서 `middleware.ts`는 deprecated이고 `proxy.ts`로 이름이 바뀌었다(전역 `rules/nextjs.md`). 이 저장소는 아직 `src/middleware.ts`다 — **현재는 동작하지만 다음 메이저에서 깨진다.** 형제 프로젝트 `../Gomath_web`은 이미 `proxy.ts`로 옮겼으니 이관 시 그쪽을 참고한다.
+2026-12-08에 `src/middleware.ts`를 `src/proxy.ts`(함수 `proxy`)로 옮겼다(Next 16에서 middleware는 deprecated). proxy는 **Node.js 런타임이 기본**이고 `runtime` 설정을 넣으면 오류가 난다. 하는 일(서브도메인 rewrite·언어 리디렉트·봇 예외)과 matcher는 그대로다.
 
 그 외 Next 16 항목도 적용된다: `params`/`searchParams`는 Promise(`await`), `useSearchParams()` 쓰는 컴포넌트는 `<Suspense>` 필수, 캐시는 명시적 opt-in.
 

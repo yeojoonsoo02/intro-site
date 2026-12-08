@@ -57,7 +57,7 @@ function subdomainResponse(req: NextRequest): NextResponse | null {
   return NextResponse.redirect(`https://${ROOT_HOST}${pathname}${search}`, 308);
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const sub = subdomainResponse(req);
   if (sub) return sub;
 
