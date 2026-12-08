@@ -21,7 +21,10 @@ if [[ -z "$url" ]]; then
     const out = execFileSync("vercel", ["deploy", "--prebuilt", "--scope", process.argv[1],
       "-e", "FIREBASE_SERVICE_ACCOUNT_KEY=" + process.env.FIREBASE_SERVICE_ACCOUNT_KEY],
       { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
-    console.log(out.trim().split("\n").pop())' $SCOPE)
+    // 터미널이 아니면 CLI가 JSON을 찍는다 — 마지막 줄이 아니라 배포 주소를 찾아 낸다.
+    const m = out.match(/https:\/\/[a-z0-9-]+\.vercel\.app/)
+    if (!m) { console.error("배포 주소를 못 찾음"); process.exit(1) }
+    console.log(m[0])' $SCOPE)
 fi
 echo "미리보기: $url"
 
@@ -29,5 +32,11 @@ project=$(node -p 'require("./.vercel/project.json").projectId')
 export VERCEL_AUTOMATION_BYPASS_SECRET=$(vercel api "/v9/projects/$project" --scope $SCOPE 2>/dev/null |
   node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s).protectionBypass||{};const k=Object.keys(b).find(k=>b[k].scope==="automation-bypass");process.stdout.write(k||"")})')
 [[ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]] || { echo "자동화 우회 값이 없다 — Vercel 프로젝트 설정 > Deployment Protection 에서 만든다"; exit 1; }
+
+# 이 판이 찾는 브라우저가 없으면(내려받기가 멈춘 적이 있다) 이미 받아 둔 것 중 가장 새것을 쓴다.
+if [[ -z "${PW_CHROMIUM_PATH:-}" ]]; then
+  have=$(ls -d ~/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell 2>/dev/null | sort -V | tail -1)
+  [[ -n "$have" ]] && export PW_CHROMIUM_PATH="$have"
+fi
 
 PLAYWRIGHT_BASE_URL="$url" npx playwright test

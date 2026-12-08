@@ -5,6 +5,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 // Vercel 미리보기 주소는 로그인 보호가 걸려 있다. 자동화 우회 값이 있으면 헤더로 실어 보낸다
 // (scripts/preview-check.sh 가 넣어 준다 — 값은 저장소·로그에 남기지 않는다).
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+// 이 판의 Playwright가 찾는 브라우저를 못 받았을 때(내려받기가 멈춘 적이 있다) 이미 있는 실행 파일을 쓴다.
+const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 
 export default defineConfig({
   testDir: './tests',
@@ -24,7 +26,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], launchOptions: { executablePath } },
     },
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
