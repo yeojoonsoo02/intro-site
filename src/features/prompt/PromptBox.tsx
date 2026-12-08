@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthProvider'
 import { useChat } from './useChat'
 import MessageList from './MessageList'
 import PromptInput from './PromptInput'
+import InquiryForm from './InquiryForm'
 
 const MAX_CHARS_GUEST = 200
 const MAX_CHARS_USER = 500
@@ -20,6 +21,8 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
   const { user, login } = useAuth()
   const { messages, loading, streaming, remaining, limitExhausted, send } = useChat()
   const [collapsed, setCollapsed] = useState(false)
+  // 외주 문의 폼이 열려 있는 동안은 대화 대신 폼을 보여 준다.
+  const [inquiryOpen, setInquiryOpen] = useState(false)
   const listRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -73,13 +76,16 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
           onClose={onClose}
         />
 
-        {!collapsed && (
+        {inquiryOpen && <InquiryForm onClose={() => setInquiryOpen(false)} />}
+
+        {!collapsed && !inquiryOpen && (
           <MessageList
             ref={listRef}
             messages={messages}
             // 첫 글자가 도착하면 답변 말풍선이 자라기 시작하므로 "입력 중" 표시는 거둔다.
             loading={loading && !streaming}
             onSuggestionClick={send}
+            onOpenInquiry={() => setInquiryOpen(true)}
           />
         )}
 
@@ -89,6 +95,7 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
           </p>
         )}
 
+        {!inquiryOpen && (
         <PromptInput
           ref={inputRef}
           maxChars={maxChars}
@@ -96,6 +103,7 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
           limitExhausted={limitExhausted}
           onSend={send}
         />
+        )}
 
         <Footer
           showLogin={!user}

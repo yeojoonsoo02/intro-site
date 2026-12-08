@@ -8,10 +8,11 @@ interface MessageListProps {
   messages: ChatMessage[]
   loading: boolean
   onSuggestionClick: (text: string) => void
+  onOpenInquiry: () => void
 }
 
 const MessageList = forwardRef<HTMLDivElement, MessageListProps>(function MessageList(
-  { messages, loading, onSuggestionClick },
+  { messages, loading, onSuggestionClick, onOpenInquiry },
   ref,
 ) {
   return (
@@ -25,7 +26,10 @@ const MessageList = forwardRef<HTMLDivElement, MessageListProps>(function Messag
         <SuggestionsPanel onPick={onSuggestionClick} />
       )}
       {messages.map((m) => (
-        <MessageBubble key={m.id} role={m.role} text={m.text} />
+        <div key={m.id}>
+          <MessageBubble role={m.role} text={m.text} />
+          {m.inquiry && <InquiryButton onClick={onOpenInquiry} />}
+        </div>
       ))}
       {loading && <TypingIndicator />}
     </div>
@@ -72,13 +76,30 @@ function MessageBubble({ role, text }: { role: ChatMessage['role']; text: string
   )
 }
 
-function SuggestionsPanel({ onPick }: { onPick: (text: string) => void }): JSX.Element {
+function InquiryButton({ onClick }: { onClick: () => void }): JSX.Element {
   const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-1.5 text-[0.875rem] px-3.5 py-1.5 rounded-full transition-opacity hover:opacity-80"
+      style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+    >
+      {t('inquiryOpen')}
+    </button>
+  )
+}
+
+function SuggestionsPanel({ onPick }: { onPick: (text: string) => void }): JSX.Element {
+  const { t, i18n } = useTranslation()
+  // 외주 문의 문구는 ko·en에만 있다. 다른 언어에서 영어 질문 하나만 섞여 보이지 않게 뺀다.
+  const hasInquiryCopy = i18n.language === 'ko' || i18n.language === 'en'
   const suggestions = [
     t('suggestQ1', { defaultValue: '지금 어디야?' }),
     t('suggestQ2', { defaultValue: '취미가 뭐야?' }),
     t('suggestQ3', { defaultValue: '좋아하는 음식은?' }),
     t('suggestQ4', { defaultValue: '요즘 뭐 하고 지내?' }),
+    ...(hasInquiryCopy ? [t('suggestQ5')] : []),
   ]
   return (
     <div className="py-3 space-y-2">

@@ -50,3 +50,12 @@ export async function notifyChat(
     type: unanswered ? 'WARNING' : 'INFO',
   })
 }
+
+/** 외주 문의 알림 (카톡). 챗봇의 문의 폼(/api/inquiry)에서 보낸다. */
+export async function notifyInquiry(lines: string[], test = false): Promise<boolean> {
+  return notifyKakao({
+    title: test ? '📮 [시험] 외주 문의' : '📮 외주 문의',
+    message: lines.join('\n').slice(0, 1900),
+    type: 'SUCCESS',
+  })
+}

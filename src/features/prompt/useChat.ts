@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/lib/AuthProvider'
+import { splitInquiryMarker } from './inquiryMarker'
 
 export interface ChatMessage {
   id: string
@@ -10,6 +11,8 @@ export interface ChatMessage {
   text: string
   /** 오류 안내 말풍선. 화면에는 보이되 모델에게 보내는 대화 맥락에서는 뺀다. */
   error?: boolean
+  /** 외주 이야기를 한 답 — 말풍선 아래에 '문의 남기기' 버튼을 띄운다(inquiryMarker.ts). */
+  inquiry?: boolean
 }
 
 export interface UseChatReturn {
@@ -58,9 +61,13 @@ export function useChat(): UseChatReturn {
     [nextId],
   )
 
-  const updateText = useCallback((id: string, text: string, error = false): void => {
-    const patch = (m: ChatMessage): ChatMessage =>
-      m.id === id ? (error ? { ...m, text, error } : { ...m, text }) : m
+  const updateText = useCallback((id: string, text: string, error = false, inquiry = false): void => {
+    const patch = (m: ChatMessage): ChatMessage => {
+      if (m.id !== id) return m
+      const next: ChatMessage = error ? { ...m, text, error } : { ...m, text }
+      if (inquiry) next.inquiry = true
+      return next
+    }
     historyRef.current = historyRef.current.map(patch)
     setMessages((m) => m.map(patch))
   }, [])
@@ -109,7 +116,11 @@ export function useChat(): UseChatReturn {
           // 외부 fallback 서비스 경로 — 한 번에 오는 JSON.
           const data = await res.json()
           const reply = data.reply || data.text
-          if (reply) append('assistant', reply)
+          if (reply) {
+            const { text, inquiry } = splitInquiryMarker(String(reply))
+            const id = append('assistant', text)
+            if (inquiry) updateText(id, text, false, true)
+          }
           if (typeof data.remaining === 'number') applyRemaining(data.remaining)
           return
         }
@@ -130,10 +141,12 @@ export function useChat(): UseChatReturn {
             const { done, value } = await reader.read()
             if (done) break
             acc += decoder.decode(value, { stream: true })
-            updateText(id, acc)
+            const part = splitInquiryMarker(acc)
+            updateText(id, part.text, false, part.inquiry)
           }
           acc += decoder.decode()
-          updateText(id, acc)
+          const whole = splitInquiryMarker(acc)
+          updateText(id, whole.text, false, whole.inquiry)
         } finally {
           setStreaming(false)
         }
