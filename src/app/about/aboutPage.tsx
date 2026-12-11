@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import AboutContent from './AboutContent';
+import LangInit from '@/lib/LangInit';
 import { safeJsonLd } from '@/lib/seo-utils';
 import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
 import { BCP47, hreflangFor, langUrl, OG_LOCALE, type Lang } from '@/lib/site';
@@ -121,6 +122,8 @@ export function AboutPage({ lang }: { lang: Lang }): JSX.Element {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       <BreadcrumbJsonLd items={[{ name: HOME_NAME[lang], url: langUrl(lang) }, { name: ABOUT_NAME[lang], url }]} />
+      {/* 홈과 같이 라우트 언어로 고정한다 — 없으면 다른 언어로 갔다가 뒤로 왔을 때 메뉴·챗봇·쿠키가 그 언어로 남는다 */}
+      <LangInit lang={lang} />
       <AboutContent lang={lang} heading={m.heading} intro={m.intro} />
     </>
   );

@@ -57,6 +57,13 @@ function subdomainResponse(req: NextRequest): NextResponse | null {
   return NextResponse.redirect(`https://${ROOT_HOST}${pathname}${search}`, 308);
 }
 
+// 언어 경로로 보낼 때 ?utm_source= 같은 쿼리를 그대로 들고 간다(유입 출처가 사라지지 않게).
+function redirectKeepingQuery(req: NextRequest, pathname: string): NextResponse {
+  const url = req.nextUrl.clone();
+  url.pathname = pathname;
+  return NextResponse.redirect(url);
+}
+
 export function proxy(req: NextRequest) {
   const sub = subdomainResponse(req);
   if (sub) return sub;
@@ -77,7 +84,7 @@ export function proxy(req: NextRequest) {
     if (cookieLang.startsWith('ko')) return NextResponse.next();
     const route =
       ROUTE_BY_LANG[cookieLang] ?? ROUTE_BY_LANG[cookieLang.split('-')[0]];
-    if (route) return NextResponse.redirect(new URL(buildTarget(route), req.url));
+    if (route) return redirectKeepingQuery(req, buildTarget(route));
   }
 
   const accept = req.headers.get('accept-language') || '';
@@ -94,7 +101,7 @@ export function proxy(req: NextRequest) {
     const full = ROUTE_BY_LANG[lang];
     const prefix = ROUTE_BY_LANG[lang.split('-')[0]];
     const route = full ?? prefix;
-    if (route) return NextResponse.redirect(new URL(buildTarget(route), req.url));
+    if (route) return redirectKeepingQuery(req, buildTarget(route));
   }
 
   // 지원하지 않는 언어 → 한국어(루트) 유지
