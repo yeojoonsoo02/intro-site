@@ -77,7 +77,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // 로그인 사용자는 uid 기준으로 제한(IP 공유 환경에서도 정확). 게스트는 IP 기준.
   const rateLimitKey = verifiedUser ? `uid_${verifiedUser.uid}` : ip
   const rateLimit = await checkRateLimit(rateLimitKey, isLoggedIn)
-  if (!rateLimit.allowed) {
+  // 로그인 사용자는 uid로만 세면 구글 계정을 여러 개 만들어 하루 예산을 다 쓸 수 있다.
+  // 같은 IP의 로그인 요청을 모두 합쳐서도 로그인 한도(시간당 20회)를 넘지 못하게 한다.
+  const ipLimit =
+    verifiedUser && rateLimit.allowed ? await checkRateLimit(`users_${ip}`, true) : rateLimit
+  if (!rateLimit.allowed || !ipLimit.allowed) {
     return NextResponse.json(
       { error: 'Too many requests. Please try again later.', remaining: 0, isLoggedIn },
       { status: 429, headers: { 'X-RateLimit-Remaining': '0' } },
@@ -85,7 +89,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // 모든 검증·per-IP 제한 통과 후 실제 외부 호출 직전에만 전역 예산 차감(빈/봇/초과 요청 방어)
-  await consumeDailyBudget()
+  if (!(await consumeDailyBudget())) {
+    return NextResponse.json(
+      { error: 'Daily limit reached. Please try again tomorrow.' },
+      { status: 429 },
+    )
+  }
 
   // 최근 대화(최대 3턴). 클라이언트 입력이므로 역할 순서·길이·개수를 서버에서 강제한다.
   const history = sanitizeHistory(body.history)
@@ -146,7 +155,7 @@ async function proxyToFallback(
     const replyText = typeof rawReply === 'string' ? filterReply(rawReply).text : ''
     const reply = replyText || FALLBACK_REPLY
 
-    fireSideEffects(message, reply, userInfo)
+    fireSideEffects(message, reply, userInfo, !replyText)
     return NextResponse.json({
       reply,
       // 외부 서비스가 자체 카운터를 주면 그것을, 아니면 우리 rate limit 잔여 횟수를 쓴다.
@@ -189,7 +198,7 @@ async function callModel(
     }
 
     if (!stream) {
-      fireSideEffects(message, FALLBACK_REPLY, userInfo)
+      fireSideEffects(message, FALLBACK_REPLY, userInfo, true)
       return textResponse(FALLBACK_REPLY, remaining)
     }
 
@@ -199,7 +208,8 @@ async function callModel(
     const replyDone = new Promise<string>((resolve) => {
       resolveReply = resolve
     })
-    fireSideEffects(message, replyDone, userInfo)
+    let streamFailed = false
+    fireSideEffects(message, replyDone, userInfo, replyDone.then(() => streamFailed))
 
     const encoder = new TextEncoder()
     const activeStream = stream
@@ -218,6 +228,7 @@ async function callModel(
             }
           }
         } catch (streamErr) {
+          streamFailed = true
           console.error(`${provider} stream error`, streamErr)
         }
 

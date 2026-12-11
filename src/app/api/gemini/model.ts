@@ -164,8 +164,13 @@ async function startClaudeStream(systemPrompt: string, history: ChatTurn[], mess
     system: systemPrompt,
     messages,
   })
+  // 첫 이벤트를 여기서 기다린다. SDK 는 요청 오류(과부하 529·400·연결 끊김)를 스트림을 읽을 때
+  // 던지므로, 그대로 돌려주면 route.ts 의 재시도·대체 응답 경로를 지나쳐 답이 빈 채로 끝난다.
+  const events = stream[Symbol.asyncIterator]()
+  const first = await events.next()
   async function* pieces() {
-    for await (const event of stream) {
+    for (let next = first; !next.done; next = await events.next()) {
+      const event = next.value
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta' && event.delta.text) {
         yield event.delta.text
       }
