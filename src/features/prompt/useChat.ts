@@ -78,9 +78,11 @@ export function useChat(): UseChatReturn {
       if (!prompt || loading) return
 
       // 이번 질문을 넣기 전의 대화가 맥락이다. 오류 안내는 내 답변이 아니므로 보내지 않는다.
+      // 하나 더 보낸다 — 서버는 창(6개)보다 많이 왔을 때만 "앞 대화가 잘렸다"고 모델에 알리고,
+      // 넘친 하나는 sanitizeHistory가 버린다. 딱 맞춰 자르면 잘림 표시가 영영 켜지지 않는다.
       const history = historyRef.current
         .filter((m) => !m.error)
-        .slice(-HISTORY_LIMIT)
+        .slice(-(HISTORY_LIMIT + 1))
         .map((m) => ({
           role: m.role === 'user' ? ('user' as const) : ('model' as const),
           text: m.text,
