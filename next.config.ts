@@ -96,6 +96,19 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // 서브도메인 roommate.yeojoonsoo02.com/demo 도 같은 데모다. 헤더 규칙은 proxy.ts가 주소를
+        // 바꾸기 전의 경로(/demo)로 맞춰지므로 위 규칙만으로는 마이크가 막힌다.
+        source: '/demo',
+        has: [{ type: 'host', value: 'roommate.yeojoonsoo02.com' }],
+        headers: [
+          {
+            key: 'Permissions-Policy',
+            value:
+              'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=(), interest-cohort=()',
+          },
+        ],
+      },
     ];
   },
   images: {
