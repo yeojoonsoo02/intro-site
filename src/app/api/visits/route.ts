@@ -60,7 +60,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { count: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
       { merge: true },
     );
-    const count = await readCount();
+    // 센 뒤에는 숫자를 못 읽어도 쿠키를 붙인다 — 안 붙이면 새로고침 때 한 번 더 센다.
+    const count = await readCount().catch(() => 0);
 
     const res = NextResponse.json({ count, counted: true });
     res.cookies.set(VISIT_COOKIE, '1', {

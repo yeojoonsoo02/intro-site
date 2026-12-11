@@ -73,19 +73,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
   }
 
-  const ref = await adminDb.collection('inquiries').add({
-    product,
-    budget,
-    name,
-    contact,
-    message,
-    schedule,
-    lang,
-    test,
-    source: 'chat',
-    createdAt: FieldValue.serverTimestamp(),
-    expireAt: Timestamp.fromMillis(Date.now() + RETENTION_MS),
-  })
+  // 저장이 실패해도 문의는 카톡으로 보낸다 — 방문자가 다시 보내지 않으면 그대로 사라지기 때문.
+  let docId: string | null = null
+  try {
+    const ref = await adminDb.collection('inquiries').add({
+      product,
+      budget,
+      name,
+      contact,
+      message,
+      schedule,
+      lang,
+      test,
+      source: 'chat',
+      createdAt: FieldValue.serverTimestamp(),
+      expireAt: Timestamp.fromMillis(Date.now() + RETENTION_MS),
+    })
+    docId = ref.id
+  } catch (err) {
+    console.error('[Inquiry] save failed', err instanceof Error ? err.message : err)
+  }
 
   // 알림은 응답 뒤에. await 없이 던지면 서버리스 함수가 멈추며 사라진다(sideEffects.ts와 같은 이유).
   after(async () => {
@@ -99,12 +106,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       '',
       message,
       '',
-      `문서: inquiries/${ref.id}`,
+      docId ? `문서: inquiries/${docId}` : '⚠️ 저장 실패 — 이 알림이 유일한 기록',
     ].filter((l): l is string => typeof l === 'string')
     await notifyInquiry(lines, test).catch((err: unknown) =>
       console.error('[Inquiry] notify failed', err instanceof Error ? err.message : err),
     )
   })
 
+  if (!docId) return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
   return NextResponse.json({ ok: true })
 }
