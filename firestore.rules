@@ -11,23 +11,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // 프로필·포트폴리오: 공개 읽기. 쓰기는 관리자 UI를 없앴으므로 클라이언트에서는
-    // 하지 않는다 — 편집은 Firebase 콘솔이나 서비스 계정 스크립트로만.
-    match /profiles/{doc} {
-      allow read: if true;
-      allow write: if false;
-    }
-    match /portfolio/{doc} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-    // 방문자 카운터: 공개 읽기, 쓰기는 서버(/api/visits)만.
-    // 서버가 봇 검사·rate limit·쿠키 중복 집계를 거쳐서만 증가시킨다.
-    match /counters/{doc} {
-      allow read: if true;
-      allow write: if false;
-    }
+    // 프로필·포트폴리오·방문자 카운터도 2026-12-11부터 클라이언트 읽기를 막는다. 브라우저는 더 이상
+    // Firestore를 직접 읽지 않고(서버 API·서버 렌더가 Admin SDK로 읽음), 공개 읽기로 두면 화면에
+    // 안 나오는 portfolio/personalInfo_* 같은 문서까지 공개 웹 키로 누구나 읽을 수 있었다.
+    // 편집은 Firebase 콘솔이나 서비스 계정 스크립트로만. 아래 전체 차단 규칙이 이 셋을 덮는다.
 
     // 그 외 전부 차단
     match /{document=**} {

@@ -25,7 +25,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Portfolio unavailable' }, { status: 503 });
   }
 
-  return NextResponse.json(data, {
+  // 신상·취미는 챗봇 컨텍스트(서버)에서만 쓰고 화면에는 안 나온다 — 공개 API로 내보내지 않는다.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { personalInfo, hobbies, ...publicData } = data;
+  return NextResponse.json(publicData, {
     headers: {
       // CDN·엣지 캐시로 Firestore 중복 접근 최소화(5분 fresh + 30분 SWR)
       'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=1800',
