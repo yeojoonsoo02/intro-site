@@ -31,7 +31,7 @@ export interface AboutData {
   skills: SkillCategory[];
   goals: string[];
   values: string[];
-  /** "광운대학교 — 소프트웨어학과 — 2021.03 ~ 재학 중" 형태의 한 줄 */
+  /** "광운대학교 — 소프트웨어학부 — 2021.03 ~ 재학 중" 형태의 한 줄 */
   education: string;
   /** 산문형 섹션(목표·가치관)을 그 언어로 보여줄 수 있는지 */
   hasProse: boolean;

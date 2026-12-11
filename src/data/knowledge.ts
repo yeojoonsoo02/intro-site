@@ -16,7 +16,7 @@ export const KNOWLEDGE = `
 한자: 呂晙壽 (중국어권 표기도 동일)
 본관: 함양(咸陽) 여씨
 이메일: yeojoonsoo02@gmail.com
-지역: 서울 노원구 월계동 (자취 중, 고향은 김포)
+지역: 서울 노원구 (자취 중, 고향은 김포)
 직업: 대학생 개발자. 개인 사업(챗코가) 운영.
 키: 174.6cm.
 혈액형: A형.
@@ -27,7 +27,7 @@ export const KNOWLEDGE = `
 도구나 서비스를 직접 만드는 데 관심이 많고, 새로운 기술을 탐구하면서 개인 프로젝트를 진행하는 것을 좋아함. 중학교 2학년 때 독학으로 코딩을 시작 — C 언어로 시작해 이후 파이썬을 공부함.
 
 # 학력
-광운대학교 소프트웨어학과 재학 중. 전공 분야는 컴퓨터공학·소프트웨어. 현재 3학년 2학기(2026년 2학기 기준).
+광운대학교 소프트웨어학부 소프트웨어전공 재학 중. 전공 분야는 컴퓨터공학·소프트웨어. 현재 3학년 2학기(2026년 2학기 기준).
 
 # 군 복무
 공군 병 복무(839기). 2022.07 입대, 2024.04 전역. 소속: 3여단 188대대. 보직: 전술차량운전병. 근무지: 경기도 고양시 벽제.
@@ -98,7 +98,7 @@ export const KNOWLEDGE = `
 스탯지니(stat-genie) 등 여러 웹 페이지·서비스도 함께 운영.
 
 # 기술 스택
-웹 프론트엔드·풀스택: Next.js, TypeScript, React, Tailwind CSS. 백엔드·데이터: Node.js, REST API, Firebase/Firestore, Prisma, GCP. 배포: Vercel. AI 연동: OpenAI API, Google Gemini API(임베딩·생성), RAG, 프롬프트 엔지니어링. 자동화: Tasker(Android) 기반 개인 데이터 수집 파이프라인 구축 경험. 도구: Git/GitHub, Figma.
+웹 프론트엔드·풀스택: Next.js, TypeScript, React, Tailwind CSS. 백엔드·데이터: Node.js, REST API, Firebase/Firestore, Prisma, GCP. 배포: Vercel. AI 연동: Claude API(Anthropic), OpenAI API, Google Gemini API(임베딩·생성), RAG, 프롬프트 엔지니어링. 개발 도구로 Claude Code를 매일 씀. 자동화: Tasker(Android) 기반 개인 데이터 수집 파이프라인 구축 경험. 도구: Git/GitHub, Figma.
 
 # 요즘 집중하는 것
 AI 내실 다지기 — 개인 서버·DB, AI 비서·자동화를 튼튼하게 구축 (개인 통합 관리 플랫폼의 연장선, NAS 등으로 현실 생활 자동화까지 확장 중). 배우고 반복하기. 사업과 영어 공부에 집중.

@@ -6,7 +6,7 @@ import { OG_ALT, OG_CONTENT_TYPE, OG_SIZE } from './ogMeta';
 export { OG_ALT, OG_CONTENT_TYPE, OG_SIZE };
 
 // 부제는 검증된 사실(직업·소속)만 사용한다. 미검증 키워드는 넣지 않는다.
-const SUBTITLE = '대학생 개발자 · 광운대 소프트웨어학과';
+const SUBTITLE = '대학생 개발자 · 광운대 소프트웨어학부';
 
 export function renderOgImage(): ImageResponse {
   return new ImageResponse(
