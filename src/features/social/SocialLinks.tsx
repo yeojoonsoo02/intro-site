@@ -60,7 +60,7 @@ export default function SocialLinks({ colored = false, isDev = false }: { colore
       ),
     },
     {
-      href: 'https://github.com/yeojoonsoo02/intro-site',
+      href: 'https://github.com/chatgptkrguide',
       label: '프로젝트(GitHub)',
       color: githubColor,
       icon: (

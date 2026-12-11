@@ -37,7 +37,7 @@ export const personEntity = {
     '광운대학교 소프트웨어학부 3학년에 재학 중인 대학생 개발자 여준수. Next.js·TypeScript·React 기반 웹 풀스택 개발과 AI 애플리케이션(Claude·OpenAI·Google Gemini API) 연동에 관심이 많고, 자신이 쓸 도구·서비스를 직접 만들며 개인 통합 관리 플랫폼, 스탯지니(stat-genie) 등 개인 프로젝트를 진행.',
   // 동명이인 구분 — 공식 사이트·GitHub 계정으로 이 인물을 특정
   disambiguatingDescription:
-    '공식 사이트 yeojoonsoo02.com 과 GitHub 계정 github.com/yeojoonsoo02 를 운영하는 대학생 개발자 여준수(Yeo Junsu)입니다. 같은 이름의 다른 인물과는 무관합니다.',
+    '공식 사이트 yeojoonsoo02.com 과 GitHub 계정 github.com/chatgptkrguide 를 운영하는 대학생 개발자 여준수(Yeo Junsu)입니다. 같은 이름의 다른 인물과는 무관합니다.',
   identifier: [
     { '@type': 'PropertyValue', propertyID: 'email', value: 'yeojoonsoo02@gmail.com' },
     { '@type': 'PropertyValue', propertyID: 'github', value: 'yeojoonsoo02' },
@@ -103,8 +103,9 @@ export const personEntity = {
   },
   // 양방향 연결로 엔티티 동일성 검증 — 실제 존재하는 본인 소유 공개 프로필만 등재.
   // 동명이인이 많은 이름이라 교차검증 출처를 늘릴수록 검색·AI 엔티티 식별이 강화됨.
-  // TODO(콘텐츠): LinkedIn 등 추가 공개 프로필 확보 시 여기에 더하면 좋음.
   sameAs: [
+    'https://github.com/chatgptkrguide',
+    'https://www.linkedin.com/in/junsu-yeo-426610311',
     'https://github.com/yeojoonsoo02',
     'https://blog.naver.com/yeojoonsoo02',
     'https://www.youtube.com/@yeojoonsoo02',

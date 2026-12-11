@@ -108,8 +108,16 @@ export function AboutSummary({ profile, lang, education }: SummaryProps): JSX.El
         <div className="contents">
           <dt className="meta sm:pt-[3px]">GitHub</dt>
           <dd className="overflow-wrap-anywhere">
-            <a className="link-u" href="https://github.com/yeojoonsoo02">
-              github.com/yeojoonsoo02
+            <a className="link-u" href="https://github.com/chatgptkrguide">
+              github.com/chatgptkrguide
+            </a>
+          </dd>
+        </div>
+        <div className="contents">
+          <dt className="meta sm:pt-[3px]">LinkedIn</dt>
+          <dd className="overflow-wrap-anywhere">
+            <a className="link-u" href="https://www.linkedin.com/in/junsu-yeo-426610311">
+              linkedin.com/in/junsu-yeo-426610311
             </a>
           </dd>
         </div>
