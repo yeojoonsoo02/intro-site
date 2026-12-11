@@ -38,6 +38,9 @@ export const DEFAULT_THINKING_BUDGET = 512
 // 답은 1~3문장이라 수백 토큰이면 충분하다. 상한이 없으면 프롬프트를 통째로 뱉게 하는 공격이
 // 성공했을 때 1만 자가 그대로 나간다(2026-10 평가에서 실제 발생). 추론 토큰도 이 안에 든다.
 const MAX_OUTPUT_TOKENS = 2048
+// 외부 호출에는 전부 시간 제한을 건다(CLAUDE.md). 답은 1~3문장이라 정상이면 몇 초 안에 끝난다 —
+// 제한이 없으면 모델 쪽이 멈췄을 때 함수가 최대 실행 시간까지 붙잡힌다.
+const CHAT_TIMEOUT_MS = 30_000
 
 export function createChatModel(
   apiKey: string,
@@ -51,12 +54,15 @@ export function createChatModel(
     thinkingConfig: { thinkingBudget },
   } as GenerationConfig
 
-  return new GoogleGenerativeAI(apiKey).getGenerativeModel({
-    model: CHAT_MODEL,
-    systemInstruction: systemPrompt,
-    safetySettings: SAFETY_SETTINGS,
-    generationConfig,
-  })
+  return new GoogleGenerativeAI(apiKey).getGenerativeModel(
+    {
+      model: CHAT_MODEL,
+      systemInstruction: systemPrompt,
+      safetySettings: SAFETY_SETTINGS,
+      generationConfig,
+    },
+    { timeout: CHAT_TIMEOUT_MS },
+  )
 }
 
 // ── Claude ───────────────────────────────────────────────────────────────
@@ -148,7 +154,7 @@ async function startGeminiStream(
 }
 
 async function startClaudeStream(systemPrompt: string, history: ChatTurn[], message: string): Promise<ChatStream> {
-  if (!anthropic) anthropic = new Anthropic()
+  if (!anthropic) anthropic = new Anthropic({ timeout: CHAT_TIMEOUT_MS })
   const messages: Anthropic.Beta.BetaMessageParam[] = history.map((turn) => ({
     role: turn.role === 'model' ? 'assistant' : 'user',
     content: turn.parts.map((p) => p.text).join('\n'),

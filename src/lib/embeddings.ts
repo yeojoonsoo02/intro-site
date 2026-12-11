@@ -36,7 +36,8 @@ function getModel() {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) throw new Error('GEMINI_API_KEY not set')
   const genAI = new GoogleGenerativeAI(apiKey)
-  return genAI.getGenerativeModel({ model: PRECOMPUTED_EMBEDDINGS.model })
+  // 질문 하나를 임베딩하는 짧은 호출. 멈추면 재시도(아래)로 넘어가도록 짧게 끊는다.
+  return genAI.getGenerativeModel({ model: PRECOMPUTED_EMBEDDINGS.model }, { timeout: 8_000 })
 }
 
 // 네트워크가 한 번 튀면 RAG 전체가 실패해 지식 전문을 통째로 넣는 폴백으로 떨어진다.
