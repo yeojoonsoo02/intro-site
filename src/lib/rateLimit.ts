@@ -1,4 +1,4 @@
-import { adminDb, FieldValue, Timestamp } from './firebaseAdmin';
+import { adminDb, Timestamp } from './firebaseAdmin';
 
 const RATE_LIMIT_MAX_GUEST = 5;
 const RATE_LIMIT_MAX_USER = 20;
@@ -138,22 +138,33 @@ export async function checkDailyBudget(scope = 'daily', max = DAILY_MAX_REQUESTS
 }
 
 // 전역 일일 예산을 1 차감. 실제 외부 호출 직전(모든 검증 통과 후)에만 호출한다.
-export async function consumeDailyBudget(scope = 'daily'): Promise<void> {
-  if (!adminDb) return;
+// 확인과 차감을 한 트랜잭션으로 묶는다 — checkDailyBudget은 빠른 사전 거름일 뿐이라 동시 요청이
+// 함께 통과할 수 있고, 상한을 실제로 지키는 건 여기다. Firestore 오류면 거절한다(비용이 나가는 경로).
+export async function consumeDailyBudget(scope = 'daily', max = DAILY_MAX_REQUESTS): Promise<boolean> {
+  if (!adminDb) return true;
+  const db = adminDb;
 
   const today = seoulDate();
-  const docRef = adminDb.collection('rate_limits').doc(`${scope}_${today}`);
+  const docRef = db.collection('rate_limits').doc(`${scope}_${today}`);
 
   try {
-    await docRef.set(
-      {
-        count: FieldValue.increment(1),
-        date: today,
-        expireAt: expireAt(Date.now() + DAILY_DOC_RETENTION_MS),
-      },
-      { merge: true },
-    );
+    return await db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      const count: number = snap.exists ? (snap.data()?.count ?? 0) : 0;
+      if (count >= max) return false;
+      tx.set(
+        docRef,
+        {
+          count: count + 1,
+          date: today,
+          expireAt: expireAt(Date.now() + DAILY_DOC_RETENTION_MS),
+        },
+        { merge: true },
+      );
+      return true;
+    });
   } catch (err) {
     console.error('[DailyBudget] increment error:', err);
+    return false; // fail closed
   }
 }

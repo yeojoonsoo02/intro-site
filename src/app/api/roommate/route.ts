@@ -133,8 +133,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!limit.allowed) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   }
+  if (!(await consumeDailyBudget('roommate', DAILY_MAX))) {
+    return NextResponse.json({ error: 'Daily limit reached' }, { status: 429 })
+  }
   localCount++
-  await consumeDailyBudget('roommate')
 
   const transcript = history.map((t) => `${t.who === 'device' ? 'Roomie' : 'Learner'}: ${t.text}`).join('\n')
   const userContent = `${SLOT_CONTEXT[slot]}\n\nConversation so far:\n${transcript || '(none)'}\n\nLearner's latest message:\n${message}`

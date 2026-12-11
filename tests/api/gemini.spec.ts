@@ -9,7 +9,8 @@ const BROWSER_HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
   Accept: 'application/json',
-  Referer: 'http://127.0.0.1:3000/',
+  // 봇 필터는 Referer가 이 사이트인지까지 본다 — 시험 서버 주소와 같아야 한다.
+  Referer: `${process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`}/`,
 };
 
 test.describe('/api/gemini 입력 게이트', () => {
@@ -57,6 +58,14 @@ test.describe('/api/gemini 입력 게이트', () => {
     const res = await request.post('/api/gemini', {
       data: { message: '안녕' },
       headers: { 'User-Agent': BROWSER_HEADERS['User-Agent'], Accept: BROWSER_HEADERS.Accept },
+    });
+    expect(res.status()).toBe(403);
+  });
+
+  test('다른 사이트에서 보낸 요청은 403으로 거부한다', async ({ request }) => {
+    const res = await request.post('/api/gemini', {
+      data: { message: '안녕' },
+      headers: { ...BROWSER_HEADERS, Origin: 'https://evil.example', Referer: 'https://evil.example/' },
     });
     expect(res.status()).toBe(403);
   });

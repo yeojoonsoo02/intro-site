@@ -16,8 +16,26 @@ export function isBot(req: NextRequest): boolean {
   const origin = req.headers.get('origin') || ''
   const referer = req.headers.get('referer') || ''
   if (!origin && !referer) return true
+  // 있기만 하면 통과시키던 것을 값까지 본다 — 다른 사이트의 페이지가 방문자 브라우저로 이 API를
+  // 부르는 길을 막는다(헤더를 직접 지어내는 스크립트까지 막지는 못한다. 그건 rate limit 몫).
+  if (!isSameSite(origin || referer, req.headers.get('host'))) return true
   if (!accept.includes('json') && !accept.includes('*/*')) return true
   return false
+}
+
+const SITE_HOST = 'yeojoonsoo02.com'
+
+/** 요청을 보낸 페이지가 이 사이트(서브도메인·미리보기 배포·로컬 포함)인지 */
+function isSameSite(source: string, host: string | null): boolean {
+  let from: string
+  try {
+    from = new URL(source).host.toLowerCase()
+  } catch {
+    return false
+  }
+  if (host && from === host.toLowerCase()) return true
+  const name = from.split(':')[0]
+  return name === SITE_HOST || name.endsWith(`.${SITE_HOST}`)
 }
 
 export function resolveFallbackUrl(): string | null {
