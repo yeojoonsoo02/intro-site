@@ -1,6 +1,7 @@
 import { getRecentPosts } from '@/lib/blogContext';
 import { getLabels } from './labels';
 import { AboutSectionTitle } from './SectionTitle';
+import { safeHref } from '@/lib/safeHref'
 
 // 네이버 블로그 "타발추"의 최근 글을 /about에 노출한다.
 //
@@ -55,7 +56,7 @@ export default async function AboutRecentPosts({
             style={{ borderLeft: '2px solid var(--rule)' }}
           >
             <a
-              href={post.link}
+              href={safeHref(post.link)}
               target="_blank"
               // noreferrer는 넣지 않는다 — 블로그 유입 통계에서 이 사이트가 출처로 잡혀야 한다.
               rel="noopener"

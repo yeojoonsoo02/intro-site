@@ -4,6 +4,7 @@ import { Profile } from './profile.model';
 import SocialLinks from '@/features/social/SocialLinks';
 import { useTranslation } from 'react-i18next';
 import Image from 'next/image';
+import { safeHref } from '@/lib/safeHref';
 
 export default function ProfileCardContent({ profile, isDev }: { profile: Profile; isDev: boolean }) {
   const { t } = useTranslation();
@@ -96,7 +97,7 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
                   label: item.label.trim(),
                   url:
                     'url' in item && typeof item.url === 'string'
-                      ? item.url
+                      ? safeHref(item.url) // 안전하지 않은 주소면 링크 없는 칩으로
                       : undefined,
                 };
               }

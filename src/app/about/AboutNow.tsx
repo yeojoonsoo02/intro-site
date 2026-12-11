@@ -1,6 +1,7 @@
 import { getNow } from '@/features/now/nowData';
 import { getLabels } from './labels';
 import { AboutSectionTitle } from './SectionTitle';
+import { safeHref } from '@/lib/safeHref'
 
 // 「지금 하는 일(Now)」 — 손으로 고치지 않아도 이번 주 근황이 보이게.
 // scripts/now-update.mjs 가 매일 아침 site_now/current 를 다시 쓴다. 데이터가 없거나 2주 넘게
@@ -50,7 +51,7 @@ export default async function AboutNow({ lang }: { lang: string }): Promise<JSX.
             {shipped.map((s) => (
               <li key={s.repo} className="pl-3.5" style={{ borderLeft: '2px solid var(--rule)' }}>
                 <p className="flex flex-wrap items-baseline gap-x-2">
-                  <a href={s.url} target="_blank" rel="noopener" className="link-u font-medium">
+                  <a href={safeHref(s.url)} target="_blank" rel="noopener" className="link-u font-medium">
                     {s.repo}
                   </a>
                   <span className="meta">{t('nowCommits').replace('{{n}}', String(s.commits))}</span>
