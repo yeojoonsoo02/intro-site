@@ -70,18 +70,18 @@ async function submit(urlList: string[]) {
 function authorized(req: NextRequest): boolean {
   const expected = process.env.INDEXNOW_ADMIN_KEY;
   if (!expected) return false;
-  const q = req.nextUrl.searchParams.get('key') ?? '';
+  // 주소(?key=)로는 받지 않는다 — 브라우저 기록·요청 로그·Referer에 관리자 키가 남는다.
   const auth = req.headers.get('authorization') ?? '';
   const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7) : '';
-  return timingSafeMatch(q, expected) || timingSafeMatch(bearer, expected);
+  return timingSafeMatch(bearer, expected);
 }
 
 function unauthorized() {
   return NextResponse.json({ success: false, error: 'unauthorized' }, { status: 401 });
 }
 
-// GET /api/indexnow?key=<admin> — 전체 기본 URL 일괄 제출
-// GET /api/indexnow?url=<site-url>&key=<admin> — 특정 한 URL만 제출(도메인 제한)
+// GET /api/indexnow (Authorization: Bearer <admin>) — 전체 기본 URL 일괄 제출
+// GET /api/indexnow?url=<site-url> (같은 헤더) — 특정 한 URL만 제출(도메인 제한)
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return unauthorized();
 
