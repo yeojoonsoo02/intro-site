@@ -4,6 +4,7 @@ import { getBlogContext } from '@/lib/blogContext'
 import { getPortfolioContext } from '@/lib/portfolioContext'
 import { getDateContext, getSeoulYear } from '@/lib/dateContext'
 import { getTimetableContext } from '@/lib/timetableContext'
+import { getNow } from '@/features/now/nowData'
 import { VOICE_SAMPLES } from '@/data/voiceSamples'
 
 const SYSTEM_PROMPT_BASE = `너는 여준수 본인처럼 말하는 AI 분신이야. 준수의 정보를 바탕으로, 자기소개 사이트에 온 사람이랑 1인칭으로 대화해.
@@ -172,17 +173,31 @@ function annotateYears(text: string, thisYear: number): string {
   })
 }
 
+/** 소개 페이지 「지금 하는 일」(공개 GitHub 커밋·미리 정한 공개 문장)을 챗봇용 몇 줄로. */
+function formatNow(now: Awaited<ReturnType<typeof getNow>>): string {
+  if (!now) return ''
+  const date = new Date(now.updatedAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' })
+  const lines = [`${date} 기준`]
+  for (const d of now.data.doing) lines.push(`- 하는 일: ${d}`)
+  for (const s of now.data.shipped) {
+    const notes = s.notes.length ? ` — ${s.notes.join(', ')}` : ''
+    lines.push(`- 최근 커밋: ${s.repo} ${s.commits}회${notes}`)
+  }
+  return lines.join('\n')
+}
+
 export async function buildSystemPrompt(
   query: string,
   opts: { historyTruncated?: boolean } = {},
 ): Promise<string> {
   try {
-    const [knowledge, portfolio, live, blog, timetable] = await Promise.all([
+    const [knowledge, portfolio, live, blog, timetable, now] = await Promise.all([
       getKnowledgeContext(query),
       getPortfolioContext(query),
       getLiveContext(),
       getBlogContext(),
       getTimetableContext(),
+      getNow('ko').catch(() => null),
     ])
     // 모델에는 "오늘"이 없다. 날짜·나이를 주지 않으면 학습 시점 기준으로 추측해 틀린다.
     let prompt = `${SYSTEM_PROMPT_BASE}\n\n### 오늘 기준:\n${getDateContext()}`
@@ -196,6 +211,8 @@ export async function buildSystemPrompt(
     if (live) prompt += `\n\n### 실시간 정보:\n${live}`
     if (timetable) prompt += `\n\n### 수업 시간표:\n${timetable}`
     if (blog) prompt += `\n\n### 최근 블로그:\n${blog}`
+    const nowText = formatNow(now)
+    if (nowText) prompt += `\n\n### 요즘 만드는 것(소개 페이지 '지금 하는 일'과 같은 내용):\n${nowText}`
     // 창 밖으로 밀려난 대화가 있는데 그걸 모르면 "맨 처음에 뭐 물어봤지?"에
     // 창 안의 첫 항목을 자신 있게 답해버린다.
     if (opts.historyTruncated) {

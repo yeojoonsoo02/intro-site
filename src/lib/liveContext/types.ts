@@ -69,6 +69,15 @@ export interface StudyEntry {
   minutes?: number | null
 }
 
+/** 날짜별 걸음 수·운동(Tasker가 하루 중 여러 번 갱신 — 오늘 값은 지금까지 누적). */
+export interface ActivityEntry {
+  date: string
+  steps?: number | null
+  activeMinutes?: number | null
+  workoutType?: string | null
+  workoutMinutes?: number | null
+}
+
 export interface MoodEntry {
   value: string
   note?: string
@@ -88,5 +97,6 @@ export interface ContextResponse {
     schedule: ScheduleEntry[] | null
     tasks?: TaskEntry[] | null
     study?: { days: StudyEntry[] } | null
+    activity?: { days: ActivityEntry[] } | null
   }
 }

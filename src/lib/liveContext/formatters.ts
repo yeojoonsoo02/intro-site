@@ -1,4 +1,5 @@
 import type {
+  ActivityEntry,
   ContextResponse,
   DwellDay,
   LocationData,
@@ -272,6 +273,22 @@ function formatStudy(days: StudyEntry[] | undefined, now: Date): string {
   return `최근 영어 공부(앱 사용 시간, 적힌 날만 기록이 있음 — 오늘 치는 아직 안 들어왔을 수 있음):\n${lines.join('\n')}`
 }
 
+// 걸음 수는 휴대폰이 보낸 값만 있다. 기록 없는 날을 "안 걸었다"로 읽지 않게 적힌 날만 넘긴다.
+function formatActivity(days: ActivityEntry[] | undefined, now: Date): string {
+  const lines = (days ?? [])
+    .filter((d) => (d.steps ?? 0) > 0 || (d.workoutMinutes ?? 0) > 0)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 7)
+    .map((d) => {
+      const parts: string[] = []
+      if (d.steps) parts.push(`${d.steps.toLocaleString('ko-KR')}보`)
+      if (d.workoutMinutes) parts.push(`${d.workoutType ? `${d.workoutType} ` : '운동 '}${formatMinutes(d.workoutMinutes)}`)
+      return `- ${dayLabel(d.date, now)}: ${parts.join(', ')}`
+    })
+  if (lines.length === 0) return ''
+  return `최근 걸음 수(휴대폰 기록, 오늘 값은 지금까지 누적이라 더 늘어남, 적힌 날만 기록이 있음):\n${lines.join('\n')}`
+}
+
 // 공개 범위는 본인 결정이다: "너무 위험한 것만 빼고 다 준다"(2026-10-01). 위치(현재·이동 기록·
 // 머문 곳)·수면(2026-09-16~17)에 이어 할 일 목록과 공부 기록도 넘긴다.
 // 넘기지 않는 것은 GPS 좌표와 저장된 장소의 좌표뿐이다 — 집 위치를 정확히 특정한다.
@@ -290,6 +307,7 @@ export function formatLiveData(json: ContextResponse): string {
     formatSchedule(data.schedule, now),
     formatTasks(data.tasks),
     formatStudy(data.study?.days, now),
+    formatActivity(data.activity?.days, now),
   ]
     .filter(Boolean)
     .join('\n')
