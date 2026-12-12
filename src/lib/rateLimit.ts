@@ -1,7 +1,7 @@
 import { adminDb, Timestamp } from './firebaseAdmin';
 
-const RATE_LIMIT_MAX_GUEST = 5;
-const RATE_LIMIT_MAX_USER = 20;
+const RATE_LIMIT_MAX_GUEST = 30;
+const RATE_LIMIT_MAX_USER = 60;
 // 공개 읽기 API(포트폴리오)는 챗봇용 제한과 달리 정상 방문자의 다중 페이지 조회를 막지 않도록
 // 넉넉한 임계값을 둔다. CDN s-maxage 캐시와 함께 Firestore 폭주만 차단하는 용도.
 export const RATE_LIMIT_MAX_PORTFOLIO = 120;

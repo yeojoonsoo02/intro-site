@@ -25,7 +25,7 @@ export interface UseChatReturn {
 }
 
 // 서버가 최대 3턴까지만 받아들이므로 보내는 쪽에서도 6개로 맞춘다.
-const HISTORY_LIMIT = 6
+const HISTORY_LIMIT = 20
 
 export function useChat(): UseChatReturn {
   const { t } = useTranslation()

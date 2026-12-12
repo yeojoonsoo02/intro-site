@@ -78,7 +78,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const rateLimitKey = verifiedUser ? `uid_${verifiedUser.uid}` : ip
   const rateLimit = await checkRateLimit(rateLimitKey, isLoggedIn)
   // 로그인 사용자는 uid로만 세면 구글 계정을 여러 개 만들어 하루 예산을 다 쓸 수 있다.
-  // 같은 IP의 로그인 요청을 모두 합쳐서도 로그인 한도(시간당 20회)를 넘지 못하게 한다.
+  // 같은 IP의 로그인 요청을 모두 합쳐서도 로그인 한도(시간당 60회)를 넘지 못하게 한다.
   const ipLimit =
     verifiedUser && rateLimit.allowed ? await checkRateLimit(`users_${ip}`, true) : rateLimit
   if (!rateLimit.allowed || !ipLimit.allowed) {

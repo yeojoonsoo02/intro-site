@@ -8,13 +8,13 @@ export interface HistoryTurn {
   parts: { text: string }[]
 }
 
-// 3턴 = user/model 6개. 후속 질문("그거 더 자세히", "왜?")을 받아주기엔 충분하고
-// 입력 토큰 증가는 작게 유지된다.
-const MAX_TURNS = 3
+// 10턴 = user/model 20개(2026-12-12 3턴에서 늘림: "처음에 뭐 물어봤어?"를 못 받았다).
+// 입력의 대부분은 시스템 프롬프트라 대화 기록이 늘어도 비용 증가는 작다.
+const MAX_TURNS = 10
 const MAX_ENTRIES = MAX_TURNS * 2
 const MAX_ENTRY_LENGTH = 1000
 
-/** 클라이언트가 창(3턴)보다 많은 대화를 보냈는지 — 모델이 "기억이 잘린 것"을 알아야 단언하지 않는다. */
+/** 클라이언트가 창(10턴)보다 많은 대화를 보냈는지 — 모델이 "기억이 잘린 것"을 알아야 단언하지 않는다. */
 export function wasHistoryTruncated(raw: unknown): boolean {
   return Array.isArray(raw) && raw.length > MAX_ENTRIES
 }
