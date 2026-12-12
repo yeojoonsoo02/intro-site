@@ -109,6 +109,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   return await callModel(provider, message, userInfo, rateLimit.remaining, history, historyTruncated)
 }
 
+// 포트폴리오 상세(수치·사례)는 질문에 프로젝트 얘기가 있을 때만 넣는다. 그런데 앞 답에서
+// 이미 상세를 말했는데 다음 질문("실패해 본 적은?")에 그 말이 없으면 상세가 빠지고, 모델이 방금
+// 자기가 한 말을 지어낸 것으로 알고 취소해 버린다(2026-12-12 채용 질문 시험). 최근 대화도 같이 본다.
+function contextQuery(message: string, history: HistoryTurn[]): string {
+  const recent = history.slice(-4).map((h) => h.parts.map((p) => p.text).join(' '))
+  return [message, ...recent].join('\n')
+}
+
 async function proxyToFallback(
   message: string,
   userInfo: Record<string, unknown> | null,
@@ -125,7 +133,7 @@ async function proxyToFallback(
   }
 
   try {
-    const systemPrompt = await buildSystemPrompt(message, { historyTruncated })
+    const systemPrompt = await buildSystemPrompt(contextQuery(message, history), { historyTruncated })
     // 외부 서비스는 단일 문자열만 받으므로 대화 맥락을 텍스트로 풀어 붙인다.
     const recent = formatHistoryForPrompt(history)
     const augmentedMessage = recent
@@ -181,7 +189,7 @@ async function callModel(
   historyTruncated: boolean,
 ): Promise<NextResponse> {
   try {
-    const systemPrompt = await buildSystemPrompt(message, { historyTruncated })
+    const systemPrompt = await buildSystemPrompt(contextQuery(message, history), { historyTruncated })
     // 네트워크·일시 오류만 1회 재시도. Safety 차단은 재시도하지 않는다 —
     // 리프레이밍으로 정책을 우회하게 되는 걸 막기 위함. (Claude 는 SDK 가 연결 오류를 알아서 재시도한다)
     let stream: ChatStream | null = null
