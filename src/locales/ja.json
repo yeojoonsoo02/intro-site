@@ -1,9 +1,11 @@
 {
   "menu": "メニュー",
   "nowTitle": "いまやっていること",
-  "nowUpdated": "{{date}} 自動更新 · 公開コミットと作業記録から",
+  "nowUpdated": "{{date}} 自動更新 · コミットと作業記録から",
   "nowShipped": "今週の公開コミット",
   "nowCommits": "コミット {{n}}件",
+  "nowPrivate": "今週の非公開の作業",
+  "nowPrivateOthers": "その他の非公開の作業 {{repos}}件 · コミット{{n}}件",
   "prompt": "AIチャット",
   "signIn": "ログイン",
   "logout": "ログアウト",

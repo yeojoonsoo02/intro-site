@@ -1,9 +1,11 @@
 {
   "menu": "菜单",
   "nowTitle": "最近在做的事",
-  "nowUpdated": "{{date}} 自动更新 · 来自公开提交和工作记录",
+  "nowUpdated": "{{date}} 自动更新 · 来自提交和工作记录",
   "nowShipped": "本周公开提交",
   "nowCommits": "{{n}} 次提交",
+  "nowPrivate": "本周非公开工作",
+  "nowPrivateOthers": "其他非公开工作 {{repos}} 个 · 提交 {{n}} 次",
   "prompt": "AI聊天",
   "signIn": "登录",
   "logout": "登出",

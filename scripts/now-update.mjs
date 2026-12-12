@@ -3,8 +3,12 @@
 //   npm run now:update            → Firestore site_now/current 에 쓴다
 //   npm run now:update -- --dry   → 쓰지 않고 결과만 출력
 //
-// 출처는 둘이다.
+// 출처는 셋이다.
 //   1. 공개 GitHub — yeojoonsoo02·chatgptkrguide 의 공개 저장소 중 지난 7일 커밋. 이미 공개된 글이다.
+//   1-1. 비공개 GitHub(2026-12-12 사용자 지시: 비공개도 간단히 올리되 민감한 건 빼기) — 저장소 이름·주소·
+//      커밋 제목은 한 글자도 내보내지 않는다. 아래 PRIVATE_PRODUCTS 에 미리 써 둔 공개 문장과 커밋 수만 나가고,
+//      목록에 없는 저장소(고객 일·금융·개인 앱 등)는 "그 밖의 비공개 작업 N곳 · 커밋 M개"로 숫자만 합친다.
+//      gh 로그인이 없으면 이 칸은 통째로 빠진다.
 //   2. 이 맥의 작업 상황판 ~/.claude/control/board.md — 비공개 파일이다. 여기서는 원문을 한 글자도 옮기지
 //      않는다. 아래 TOPICS 에 적어 둔 주제의 열쇠말이 지난 7일 칸에 몇 번 나왔는지만 세고, 화면에는
 //      TOPICS 에 미리 써 둔 문장만 나간다. 고객·금액·개인 일정·비공개 프로젝트 이름은 TOPICS 에 넣지 않는다.
@@ -39,6 +43,31 @@ const TOPICS = [
   },
 ]
 const MAX_DOING = 5
+
+// 비공개 저장소 중 이름을 밝혀도 되는 내 제품 → 공개 문장. 키는 소문자 full_name.
+// 고객 일·외주·금융·소개팅·가족 사업 저장소는 넣지 않는다(숫자로만 합쳐진다). 넣기 전에 사용자에게 묻는다.
+const PRIVATE_PRODUCTS = {
+  'chatgptkrguide/floatingtodo': {
+    ko: '할 일과 감사일기를 화면에 띄워 두는 내 데스크톱 앱',
+    en: 'My desktop app that keeps to-dos and a gratitude journal on screen',
+  },
+  'chatgptkrguide/prehearsal-ai': {
+    ko: '발표·면접을 미리 연습하는 AI 리허설 서비스',
+    en: 'An AI rehearsal service for practicing talks and interviews',
+  },
+  'chatgptkrguide/ai-edu-platform': {
+    ko: '강의와 실습을 AI로 만드는 교육 플랫폼',
+    en: 'An education platform that builds lectures and hands-on labs with AI',
+  },
+  'chatgptkrguide/ai-english-friend': {
+    ko: '바로 답장하지 않는 AI 영어 친구 앱',
+    en: "An AI English pen-pal app that doesn't reply instantly",
+  },
+  'chatgptkrguide/localdeck': {
+    ko: '단축키로 여는 맥 작업 패널 앱',
+    en: 'A Mac panel app opened with a hotkey',
+  },
+}
 
 // 커밋 제목 중 화면에 올리지 않을 것 — 금액·외주 조건 같은 이야기
 const PRIVATE_SUBJECT = /가격|금액|견적|외주|매출|수입|고객|\d[\d,]*\s*(원|만원)|₩/
@@ -136,16 +165,52 @@ async function shippedFromGitHub() {
   return out.sort((a, b) => b.commits - a.commits)
 }
 
+// ── 비공개 GitHub ────────────────────────────────────
+
+async function privateFromGitHub() {
+  // 비공개 저장소는 로그인한 gh 로만 보인다. 없으면 칸을 빼고 넘어간다.
+  const repos = gh('user/repos?visibility=private&affiliation=owner,organization_member&sort=pushed&per_page=100')
+  if (!Array.isArray(repos)) return null
+  const items = []
+  let otherRepos = 0
+  let otherCommits = 0
+  for (const repo of repos) {
+    if (!repo.private || repo.fork || new Date(repo.pushed_at) < since) continue
+    const shas = new Set()
+    for (const author of OWNERS) {
+      const commits = gh(`repos/${repo.full_name}/commits?since=${since.toISOString()}&author=${author}&per_page=100`)
+      if (Array.isArray(commits)) for (const c of commits) shas.add(c.sha)
+    }
+    if (shas.size === 0) continue
+    const product = PRIVATE_PRODUCTS[repo.full_name.toLowerCase()]
+    if (product) items.push({ ...product, commits: shas.size })
+    else {
+      otherRepos += 1
+      otherCommits += shas.size
+    }
+  }
+  items.sort((a, b) => b.commits - a.commits)
+  return { items, otherRepos, otherCommits }
+}
+
 // ── 저장 ─────────────────────────────────────────────
 
 const doing = doingFromBoard()
 const shipped = await shippedFromGitHub()
+const priv = await privateFromGitHub()
+const privateFor = (lang) =>
+  priv && {
+    items: priv.items.map((it) => ({ text: it[lang], commits: it.commits })),
+    otherRepos: priv.otherRepos,
+    otherCommits: priv.otherCommits,
+  }
 const doc = {
   updatedAt: new Date().toISOString(),
   since: since.toISOString(),
   ko: {
     doing: doing.map((t) => t.ko),
     shipped: shipped.map(({ repo, url, commits, ko }) => ({ repo, url, commits, notes: ko })),
+    private: privateFor('ko'),
   },
   en: {
     doing: doing.map((t) => t.en),
@@ -155,6 +220,7 @@ const doc = {
       commits,
       notes: en.length ? en : about ? [about] : [],
     })),
+    private: privateFor('en'),
   },
 }
 
@@ -165,5 +231,5 @@ if (DRY) {
   if (!key) throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY 미설정')
   const db = getFirestore(initializeApp({ credential: cert(JSON.parse(key)) }))
   await db.collection('site_now').doc('current').set(doc)
-  console.log(`[now] ${doc.updatedAt} 진행 중 ${doing.length} · 공개 저장소 ${shipped.length}`)
+  console.log(`[now] ${doc.updatedAt} 진행 중 ${doing.length} · 공개 저장소 ${shipped.length} · 비공개 ${priv ? priv.items.length + priv.otherRepos : '건너뜀'}`)
 }

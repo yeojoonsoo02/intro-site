@@ -1,9 +1,11 @@
 {
   "menu": "Menú",
   "nowTitle": "Ahora",
-  "nowUpdated": "Actualizado automáticamente el {{date}} · a partir de commits públicos y mi registro de trabajo",
+  "nowUpdated": "Actualizado automáticamente el {{date}} · a partir de mis commits y mi registro de trabajo",
   "nowShipped": "Commits públicos de esta semana",
   "nowCommits": "{{n}} commits",
+  "nowPrivate": "Trabajo privado esta semana",
+  "nowPrivateOthers": "Otro trabajo privado: {{repos}} repos · {{n}} commits",
   "prompt": "Chat con IA",
   "signIn": "Iniciar sesión",
   "logout": "Cerrar sesión",

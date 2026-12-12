@@ -23,7 +23,7 @@ export default async function AboutNow({ lang }: { lang: string }): Promise<JSX.
   const now = await getNow(lang);
   if (!now) return null;
   const t = getLabels(lang);
-  const { doing, shipped } = now.data;
+  const { doing, shipped, private: priv } = now.data;
   // 문장은 한국어판·영어판 두 벌뿐이다 — 다른 언어 페이지에서도 영어 문장임을 밝혀 둔다.
   const textLang = lang === 'ko' ? 'ko' : 'en';
 
@@ -67,6 +67,27 @@ export default async function AboutNow({ lang }: { lang: string }): Promise<JSX.
                 )}
               </li>
             ))}
+          </ul>
+        </div>
+      )}
+
+      {priv && (
+        <div className="mt-7">
+          <h3 className="meta mb-3">{t('nowPrivate')}</h3>
+          <ul className="space-y-2 text-base leading-[1.7] max-w-[62ch]">
+            {priv.items.map((it) => (
+              <li key={it.text} className="pl-3.5 flex flex-wrap items-baseline gap-x-2" style={{ borderLeft: '2px solid var(--rule)' }}>
+                <span lang={textLang} style={{ wordBreak: 'keep-all' }}>{it.text}</span>
+                <span className="meta">{t('nowCommits').replace('{{n}}', String(it.commits))}</span>
+              </li>
+            ))}
+            {priv.otherRepos > 0 && (
+              <li className="pl-3.5 text-[0.9375rem]" style={{ borderLeft: '2px solid var(--rule)', ...mutedStyle }}>
+                {t('nowPrivateOthers')
+                  .replace('{{repos}}', String(priv.otherRepos))
+                  .replace('{{n}}', String(priv.otherCommits))}
+              </li>
+            )}
           </ul>
         </div>
       )}
