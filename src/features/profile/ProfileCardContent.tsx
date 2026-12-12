@@ -1,6 +1,6 @@
 'use client';
 
-import { Profile } from './profile.model';
+import { Profile, isPastInterest } from './profile.model';
 import SocialLinks from '@/features/social/SocialLinks';
 import { useTranslation } from 'react-i18next';
 import Image from 'next/image';
@@ -84,6 +84,7 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
       <div className="w-full mb-5 sm:mb-6">
         <div className="flex flex-wrap justify-center gap-2">
           {profile.interests
+            .filter(item => !isPastInterest(item))
             .map(item => {
               if (typeof item === 'string') {
                 return { label: item.trim() };
@@ -144,6 +145,22 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
               );
             })}
         </div>
+        {/* 예전에 한 취미 — 칩 대신 한 줄의 흐린 글자로, 지금 취미보다 한 단계 낮게 */}
+        {profile.interests.some(isPastInterest) && (
+          <p
+            className="mt-3 text-center text-[0.78rem] sm:text-[0.85rem] break-keep"
+            style={{ color: "color-mix(in srgb, var(--foreground) 62%, transparent)" }}
+          >
+            <span className="font-medium">{t('interestsPast')}</span>
+            {profile.interests
+              .filter(isPastInterest)
+              .map(item => (typeof item === 'string' ? item : item.label).trim())
+              .filter(Boolean)
+              .map(label => (
+                <span key={label}> · {label}</span>
+              ))}
+          </p>
+        )}
       </div>
 
       {/* 소개 — 라벨 제거, 문단별 border-left로 "리듬" 부여 */}
