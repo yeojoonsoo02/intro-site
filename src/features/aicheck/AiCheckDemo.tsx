@@ -105,6 +105,9 @@ export default function AiCheckDemo(): JSX.Element {
   const [comp, setComp] = useState<CompressedView | null>(null);
   const [compError, setCompError] = useState<string | null>(null);
   const [sample, setSample] = useState(false);
+  // 예시가 자동으로 들어오기 전까지 그 자리(예시 안내·판정 칸)를 비워 둔다 — 뒤늦게 끼어들어 화면이 밀리지 않게(CLS).
+  // 예시가 들어오거나, 못 받거나, 사용자가 먼저 파일을 고르면 내린다. 동작은 그대로, 높이만 예약.
+  const [samplePending, setSamplePending] = useState(true);
   const fileRef = useRef<Loaded | null>(null);
   const compRef = useRef<CompressedView | null>(null);
   const runId = useRef(0);
@@ -210,6 +213,8 @@ export default function AiCheckDemo(): JSX.Element {
         await onFile(new File([blob], SAMPLE.name, { type: 'image/png' }));
       } catch {
         // 견본을 못 받아도 데모는 그대로 쓸 수 있다
+      } finally {
+        if (!ctrl.signal.aborted) setSamplePending(false);
       }
     })();
     return () => ctrl.abort();
@@ -291,6 +296,7 @@ export default function AiCheckDemo(): JSX.Element {
     const f = e.target.files?.[0];
     if (f) {
       setSample(false);
+      setSamplePending(false);
       void onFile(f);
     }
     e.target.value = '';
@@ -302,6 +308,7 @@ export default function AiCheckDemo(): JSX.Element {
     const f = e.dataTransfer.files?.[0];
     if (f) {
       setSample(false);
+      setSamplePending(false);
       void onFile(f);
     }
   };
@@ -347,11 +354,10 @@ export default function AiCheckDemo(): JSX.Element {
             JPEG · PNG · WebP, 40MB까지. SNS에서 받은 사본과 원본을 둘 다 넣어 보면 차이가 보입니다.
           </span>
         </label>
-        {sample && file?.name === SAMPLE.name && (
-          <p className="m-0 text-[13.5px] leading-[1.6] pl-3" style={{ color: 'var(--ink-2)', borderLeft: '2px solid var(--ink-2)' }}>
-            예시 자동 실행됨 · 견본 그림을 미리 넣어 표시 확인과 압축 실험을 돌려 두었습니다. 견본은 이 작업용 맥에서 오픈소스 모델(FLUX.2 klein 4B)로
-            만든 AI 이미지 원본 PNG입니다. 내 그림을 고르면 바뀝니다. 판별 모델은 아래 버튼을 눌러야 받습니다.
-          </p>
+        {sample && file?.name === SAMPLE.name ? (
+          <SampleNote />
+        ) : (
+          samplePending && <SampleNote reserve />
         )}
         <p className="text-[13.5px] leading-[1.6] pl-3" style={{ color: 'var(--ink-2)', borderLeft: '2px solid var(--rule)' }}>
           고른 파일은 이 브라우저 안에서만 읽고 <b>어디에도 올리지 않습니다</b>. 처음 쓸 때 판독기와 모델 파일만 내려받습니다(C2PA 판독기 약 9MB ·
@@ -362,7 +368,7 @@ export default function AiCheckDemo(): JSX.Element {
         </div>
       </section>
 
-      {file && verdict && (
+      {file && verdict ? (
         <div className="grid gap-8 md:grid-cols-[300px_minmax(0,1fr)] md:gap-10">
           <figure className="m-0 grid gap-2 content-start">
             {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저에서 만든 blob: URL이라 next/image 최적화 대상이 아니다 */}
@@ -380,6 +386,9 @@ export default function AiCheckDemo(): JSX.Element {
           </figure>
           <VerdictCard verdict={verdict} score={scoreOrig} title="판정" />
         </div>
+      ) : (
+        // 예시 판정 칸 자리(실측: 폰 665~677px · md 377px · lg 이상 302px)
+        samplePending && <div aria-hidden="true" className="h-[670px] md:h-[377px] lg:h-[302px]" />
       )}
 
       {/* 1단계 */}
@@ -689,4 +698,23 @@ function compareRows(
     });
   }
   return rows;
+}
+
+// 예시 자동 실행 안내. reserve 면 같은 글을 보이지 않게 깔아 자리만 잡는다(줄 수가 화면 폭에 따라 달라 높이를 숫자로 못 박지 않는다).
+interface SampleNoteProps {
+  /** 글을 보이지 않게 깔아 자리만 잡는다 */
+  reserve?: boolean;
+}
+
+function SampleNote({ reserve = false }: SampleNoteProps): JSX.Element {
+  return (
+    <p
+      className="m-0 text-[13.5px] leading-[1.6] pl-3"
+      aria-hidden={reserve || undefined}
+      style={{ color: 'var(--ink-2)', borderLeft: '2px solid var(--ink-2)', visibility: reserve ? 'hidden' : undefined }}
+    >
+      예시 자동 실행됨 · 견본 그림을 미리 넣어 표시 확인과 압축 실험을 돌려 두었습니다. 견본은 이 작업용 맥에서 오픈소스 모델(FLUX.2 klein 4B)로
+      만든 AI 이미지 원본 PNG입니다. 내 그림을 고르면 바뀝니다. 판별 모델은 아래 버튼을 눌러야 받습니다.
+    </p>
+  );
 }

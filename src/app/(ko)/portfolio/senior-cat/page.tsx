@@ -182,7 +182,7 @@ export default function SeniorCatPage(): JSX.Element {
         </Link>
 
         {/* 첫 화면: 앱 소개 + 앱 홈 목업 */}
-        <header className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12 lg:items-center">
+        <header className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12 lg:items-start">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <span className="sc-eyebrow">졸업작품 구상 · 보호자 앱</span>
