@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import RoommateDemo from '@/features/roommate/RoommateDemo';
 import { DeviceFace } from '@/features/roommate/story/Scene';
 import { storyFontVars } from '@/features/roommate/story/fonts';
@@ -15,6 +15,8 @@ const URL = `${SITE_URL}/portfolio/english-roommate/demo`;
 const TITLE = '가상 기기 데모 — 먼저 말 거는 영어 룸메이트 | 여준수';
 const DESCRIPTION = '센서를 켜면 기기가 먼저 영어로 말을 걸고, 틀린 표현을 기억했다가 다음 날 다시 묻는 웹 데모.';
 
+const OG_PAGE_IMAGES = ogPageImages('portfolio/english-roommate/demo');
+
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
@@ -26,9 +28,9 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'website',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: OG_PAGE_IMAGES },
 };
 
 export default function EnglishRoommateDemoPage(): JSX.Element {

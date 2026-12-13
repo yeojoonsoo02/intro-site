@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { getPortfolioData } from '@/features/portfolio/portfolioData'
 import { oneLiner } from '@/features/portfolio/projectUtils'
 import { SITE_URL } from '@/lib/site'
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta'
+import { ogImagesFor } from '@/components/seo/ogMeta'
 import ProjectDetailClient from './ProjectDetailClient'
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd'
 
@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const title = `${project.title} — 포트폴리오 | 여준수`
   const description = oneLiner(project)
+  const images = ogImagesFor(`portfolio/${id}`, project.title)
   return {
     // root layout의 title.template('%s | 여준수') 중복 적용을 차단
     title: { absolute: title },
@@ -46,9 +47,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       siteName: '여준수 자기소개',
       locale: 'ko_KR',
       type: 'article',
-      images: OG_IMAGES,
+      images,
     },
-    twitter: { card: 'summary_large_image', title, description, images: TWITTER_IMAGES },
+    twitter: { card: 'summary_large_image', title, description, images },
   }
 }
 

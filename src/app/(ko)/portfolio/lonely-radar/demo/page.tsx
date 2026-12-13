@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import RadarDemo from '@/features/lonelyradar/RadarDemo';
 import '@/features/lonelyradar/editorial.css';
 
@@ -13,6 +13,8 @@ const URL = `${SITE_URL}/portfolio/lonely-radar/demo`;
 const TITLE = '시뮬레이터 데모 — 1인가구 생활 리듬 레이더 | 여준수';
 const DESCRIPTION =
   '혼자 사는 사람의 하루를 레이더 1분 값으로 시뮬레이션하고, 상태 머신·개인 기준선·이탈 규칙·단계 알림·헛경보 미터를 브라우저에서 계산하는 웹 데모.';
+
+const OG_PAGE_IMAGES = ogPageImages('portfolio/lonely-radar/demo');
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -25,9 +27,9 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'website',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: OG_PAGE_IMAGES },
 };
 
 export default function LonelyRadarDemoPage(): JSX.Element {
