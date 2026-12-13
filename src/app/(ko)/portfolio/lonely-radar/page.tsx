@@ -619,7 +619,8 @@ function Opening(): JSX.Element {
         <Image
           src="/portfolio/lonely-radar/dusk-studio.webp"
           fill
-          priority
+          preload
+          fetchPriority="high"
           sizes="(min-width: 1400px) 1600px, 100vw"
           alt="해가 막 진 뒤 불 꺼진 원룸. 큰 창 너머로 푸른 하늘과 아파트 불빛이 보이고, 침대 옆 스탠드 하나만 켜져 있다. 벽 높은 곳에 작은 흰 센서가 붙어 있다."
         />

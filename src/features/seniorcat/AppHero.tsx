@@ -15,7 +15,8 @@ export default function AppHero(): JSX.Element {
             src="/portfolio/capstone/seniorcat-hero.webp"
             width={1024}
             height={768}
-            priority
+            preload
+            fetchPriority="high"
             sizes="(min-width: 1024px) 470px, 100vw"
             alt="햇빛이 드는 거실 바닥. 회색 판 위에 놓인 베이지색 고양이 화장실 옆에 회색 줄무늬 고양이가 앉아 있다."
           />
