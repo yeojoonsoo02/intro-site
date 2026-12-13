@@ -226,7 +226,8 @@ function Thumbnail({ project }: { project: Project }): JSX.Element | null {
         height={900}
         sizes="(max-width: 768px) 100vw, 720px"
         className="w-full h-auto"
-        priority
+        preload
+        fetchPriority="high"
         // 관리자가 넣는 임의 호스트라 옵티마이저(remotePatterns)를 거치면 실패한다. https만 허용해 직접 로드.
         unoptimized
       />

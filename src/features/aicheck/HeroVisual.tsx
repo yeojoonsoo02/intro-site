@@ -27,7 +27,8 @@ export default function AiCheckHeroVisual(): JSX.Element {
               src="/portfolio/capstone/aicheck-hero.webp"
               width={1024}
               height={768}
-              priority
+              preload
+              fetchPriority="high"
               sizes="(min-width: 1024px) 560px, 100vw"
               alt="AI로 만든 바닷가 마을 골목 그림. 흰 벽과 파란 덧창, 분홍 꽃 화분, 자갈길 끝에 바다가 보인다. 왼쪽 절반은 원본, 오른쪽 절반은 SNS식으로 다시 저장한 사본이다."
             />

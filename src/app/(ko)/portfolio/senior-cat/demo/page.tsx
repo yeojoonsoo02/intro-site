@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import CatDemo from '@/features/seniorcat/CatDemo';
 import '@/features/seniorcat/seniorcat.css';
 
@@ -12,6 +12,8 @@ import '@/features/seniorcat/seniorcat.css';
 const URL = `${SITE_URL}/portfolio/senior-cat/demo`;
 const TITLE = '시뮬레이터 데모 — 노령묘 화장실 무게 센서 | 여준수';
 const DESCRIPTION = '고양이 화장실 무게 신호를 시뮬레이션하고, 방문 검출·체중으로 고양이 구분·고양이별 기준선·행동 변화 알림·병원 리포트까지 브라우저에서 계산하는 웹 데모.';
+
+const OG_PAGE_IMAGES = ogPageImages('portfolio/senior-cat/demo');
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -24,9 +26,9 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'website',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: OG_PAGE_IMAGES },
 };
 
 export default function SeniorCatDemoPage(): JSX.Element {

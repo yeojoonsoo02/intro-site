@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import { CountUp, MotionScope } from '@/features/capstone/motion';
 import AiCheckHeroVisual, { scoreSignal } from '@/features/aicheck/HeroVisual';
 import FlowDiagram from '@/features/aicheck/FlowDiagram';
@@ -20,6 +20,8 @@ const TITLE = '이거 AI야? SNS 압축에도 버티는 AI 이미지·영상 판
 const DESCRIPTION =
   'SNS에서 본 이미지·영상의 AI 표시를 먼저 확인하고, 없으면 내용을 분석해 "AI 표시 확인됨 · AI 의심 N% · 판단 어려움"으로 정직하게 알려 주는 판별기 구상과 웹 데모.';
 
+const OG_PAGE_IMAGES = ogPageImages('portfolio/ai-check');
+
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
@@ -31,9 +33,9 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'article',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: OG_PAGE_IMAGES },
 };
 
 const DEMO = '/portfolio/ai-check/demo';

@@ -3,7 +3,7 @@ import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Image from 'next/image';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import SystemDiagram from '@/features/lonelyradar/SystemDiagram';
 import { FadeCount, PlayOnView } from '@/features/lonelyradar/EditorialMotion';
 import '@/features/lonelyradar/editorial.css';
@@ -19,6 +19,8 @@ const TITLE = '1인가구 생활 리듬 레이더 — 포트폴리오 | 여준�
 const DESCRIPTION =
   '카메라 없는 60GHz 레이더가 원룸에 혼자 사는 사람의 움직임·호흡을 보고, 평소 생활 리듬에서 벗어나거나 쓰러진 뒤 움직임이 없으면 본인 → 관리자 → 연락처 순으로 알리는 구상과 웹 데모.';
 
+const OG_PAGE_IMAGES = ogPageImages('portfolio/lonely-radar');
+
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
@@ -30,13 +32,13 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'article',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
-    images: TWITTER_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
 };
 
@@ -617,7 +619,8 @@ function Opening(): JSX.Element {
         <Image
           src="/portfolio/lonely-radar/dusk-studio.webp"
           fill
-          priority
+          preload
+          fetchPriority="high"
           sizes="(min-width: 1400px) 1600px, 100vw"
           alt="해가 막 진 뒤 불 꺼진 원룸. 큰 창 너머로 푸른 하늘과 아파트 불빛이 보이고, 침대 옆 스탠드 하나만 켜져 있다. 벽 높은 곳에 작은 흰 센서가 붙어 있다."
         />

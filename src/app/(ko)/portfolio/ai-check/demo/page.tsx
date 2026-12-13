@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import '@/features/aicheck/lab.css';
 import AiCheckDemo from '@/features/aicheck/AiCheckDemo';
 
@@ -13,6 +13,8 @@ import AiCheckDemo from '@/features/aicheck/AiCheckDemo';
 const URL = `${SITE_URL}/portfolio/ai-check/demo`;
 const TITLE = '웹 데모 — 이거 AI야? SNS 압축에도 버티는 AI 이미지 판별기 | 여준수';
 const DESCRIPTION = '이미지를 넣으면 브라우저 안에서 C2PA·IPTC AI 표시를 확인하고, 오픈소스 판별 모델로 점수를 매기고, SNS처럼 압축하면 무엇이 사라지는지 보여 주는 웹 데모.';
+
+const OG_PAGE_IMAGES = ogPageImages('portfolio/ai-check/demo');
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -25,9 +27,9 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'website',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: OG_PAGE_IMAGES },
 };
 
 export default function AiCheckDemoPage(): JSX.Element {

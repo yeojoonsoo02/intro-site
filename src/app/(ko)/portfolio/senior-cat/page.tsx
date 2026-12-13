@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
-import { OG_IMAGES, TWITTER_IMAGES } from '@/components/seo/ogMeta';
+import { ogPageImages } from '@/components/seo/ogMeta';
 import { MotionScope } from '@/features/capstone/motion';
 import AppHero from '@/features/seniorcat/AppHero';
 import Spark, { type SparkShape } from '@/features/seniorcat/Spark';
@@ -18,6 +18,8 @@ const URL = `${SITE_URL}/portfolio/senior-cat`;
 const TITLE = '노령묘 화장실 무게 센서 — 포트폴리오 | 여준수';
 const DESCRIPTION = '고양이 화장실 밑 무게 센서로 체중·방문 횟수·소변량·머문 시간을 매일 기록하고, 그 고양이의 평소에서 벗어나면 검진을 권하는 행동 변화 알림 구상과 웹 데모.';
 
+const OG_PAGE_IMAGES = ogPageImages('portfolio/senior-cat');
+
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
@@ -29,9 +31,9 @@ export const metadata: Metadata = {
     siteName: '여준수 자기소개',
     locale: 'ko_KR',
     type: 'article',
-    images: OG_IMAGES,
+    images: OG_PAGE_IMAGES,
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: TWITTER_IMAGES },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: OG_PAGE_IMAGES },
 };
 
 const DEMO = '/portfolio/senior-cat/demo';
@@ -180,7 +182,7 @@ export default function SeniorCatPage(): JSX.Element {
         </Link>
 
         {/* 첫 화면: 앱 소개 + 앱 홈 목업 */}
-        <header className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12 lg:items-center">
+        <header className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12 lg:items-start">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <span className="sc-eyebrow">졸업작품 구상 · 보호자 앱</span>
