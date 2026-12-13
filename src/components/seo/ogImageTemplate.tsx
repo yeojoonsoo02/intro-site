@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
 import { OG_ALT, OG_CONTENT_TYPE, OG_SIZE } from './ogMeta';
-import { fitOgTitle, TITLE_BOX_WIDTH, type OgPage } from './ogPages';
+import { fitOgTitle, lineBreakText, TITLE_BOX_WIDTH, TITLE_MAX_LINES, type OgPage } from './ogPages';
 
 // OG/Twitter 카드 그림. 홈 프로필(renderOgImage)과 페이지별(renderPageOgImage) 두 가지.
 // 홈 카드(theme-classic)와 같은 인상으로 맞춘다: 밝은 바탕 · 파란 테두리 고양이 · 호박색 왼쪽 선.
@@ -227,12 +227,11 @@ export async function renderPageOgImage(page: OgPage): Promise<ImageResponse> {
               fontWeight: 700,
               lineHeight: 1.22,
               letterSpacing: -1,
-              lineClamp: title.lines,
+              lineClamp: TITLE_MAX_LINES,
               overflow: 'hidden',
-              wordBreak: 'keep-all',
             }}
           >
-            {title.text}
+            {lineBreakText(title.text)}
           </div>
         </div>
 

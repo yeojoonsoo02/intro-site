@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cleanOgTitle, fitOgTitle, OG_PAGES } from '@/components/seo/ogPages';
+import { cleanOgTitle, fitOgTitle, lineBreakText, OG_PAGES } from '@/components/seo/ogPages';
 
 // 페이지별 미리보기 그림의 제목 맞춤. 그림을 그리지 않고 규칙만 본다(그림은 tests/e2e/og-images.spec.ts).
 
@@ -48,4 +48,33 @@ test('표에 있는 모든 페이지 제목은 말줄임 없이 들어간다', (
     const t = fitOgTitle(page.title);
     expect(t.text, path).toBe(page.title);
   }
+});
+
+test('말줄임 앞에 여는 괄호·따옴표가 혼자 남지 않는다', () => {
+  // 자르는 자리가 여는 괄호 바로 뒤가 되도록 앞부분 길이를 바꿔 가며 본다
+  for (let n = 30; n < 60; n++) {
+    const raw = `${'가'.repeat(n)} (긴 괄호 설명) "따옴표" 「꺾쇠」 [대괄호] ${'나'.repeat(40)}`;
+    const t = fitOgTitle(raw);
+    if (!t.text.endsWith('…')) continue;
+    expect(t.text, raw).not.toMatch(/[\s(\[{<“‘"'「『《〈【〔]…$/u);
+  }
+});
+
+test('줄바꿈 자리: 한글 음절 사이에만 이음표를 넣고 글자는 그대로 둔다', () => {
+  const WJ = '\u2060';
+  expect(lineBreakText('영어 룸메이트')).toBe(`영${WJ}어 룸${WJ}메${WJ}이${WJ}트`);
+  // 영문·숫자·괄호·한자·가나는 건드리지 않는다 — 괄호를 뒷말에 붙이는 일은 기본 줄바꿈 규칙이 한다
+  expect(lineBreakText('PRehearsal (v2.3, 2026)')).toBe('PRehearsal (v2.3, 2026)');
+  expect(lineBreakText('ヨ・ジュンス 呂晙壽')).toBe('ヨ・ジュンス 呂晙壽');
+  // 이음표를 지우면 원문
+  const mixed = '이거 AI야? SNS 압축에도 버티는 (시제품) 판별기';
+  expect(lineBreakText(mixed).replaceAll(WJ, '')).toBe(mixed);
+});
+
+test('말줄임은 가능하면 낱말 사이에서 자른다', () => {
+  const raw = '아주 긴 제목 '.repeat(30);
+  const t = fitOgTitle(raw);
+  // 잘린 앞부분 바로 뒤가 원문에서 공백이다 = 낱말 하나가 통째로 끝났다
+  const head = t.text.slice(0, -1);
+  expect(raw.startsWith(`${head} `)).toBe(true);
 });

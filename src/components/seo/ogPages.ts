@@ -107,5 +107,30 @@ export function fitOgTitle(raw: string, fallback = '여준수'): FittedTitle {
     if (textWidth(out + ch, fontSize) > budget) break;
     out += ch;
   }
-  return { text: `${out.trimEnd()}…`, fontSize, lines };
+  // 낱말 중간에서 잘렸으면 가까운 앞 공백까지 물린다("아주 긴 제…" 대신 "아주 긴…")
+  const cutMidWord = text.length > out.length && text[out.length] !== ' ';
+  const lastSpace = out.lastIndexOf(' ');
+  if (cutMidWord && lastSpace > out.length * 0.7) out = out.slice(0, lastSpace);
+  // 말줄임 앞에 여는 괄호·따옴표·공백이 남지 않게("(…" 대신 "…")
+  return { text: `${out.replace(TRAILING_OPENERS, '')}…`, fontSize, lines };
+}
+
+// 어림이 빗나가 한 줄 더 필요해도 잘리지 않도록, 그림의 lineClamp 는 늘 3줄까지 허용한다.
+// (88px 3줄도 1200×630 칸 안에 들어간다)
+export const TITLE_MAX_LINES = 3;
+
+// 말줄임 앞에서 떼어 낼 끝자락: 공백과 여는 괄호·따옴표
+const TRAILING_OPENERS = /[\s([{<“‘"'「『《〈【〔]+$/u;
+
+// 낱말 이음표(U+2060). 줄을 바꾸지 않을 자리에 넣는다. 폭이 0이라 그림에 보이지 않는다.
+const WJ = '\u2060';
+
+/**
+ * 그림에 넣기 직전에 줄바꿈 자리를 정한다(fitOgTitle 다음에 부른다 — 폭 어림에 이음표가 섞이지 않게).
+ * satori 의 keep-all 은 낱말 단위로 나눠 "(" 를 혼자 한 낱말로 보고 줄 끝에 남긴다.
+ * 그래서 기본 규칙(유니코드 줄바꿈 — 괄호·따옴표를 뒷말에 붙인다)을 쓰고, 한글은 음절 사이에
+ * 이음표를 넣어 낱말 중간에서 줄이 바뀌지 않게 한다(keep-all 과 같은 효과).
+ */
+export function lineBreakText(text: string): string {
+  return text.replace(/([\uAC00-\uD7AF])(?=[\uAC00-\uD7AF])/gu, `$1${WJ}`);
 }
