@@ -17,14 +17,14 @@ export const DEV_PROFILES: Record<string, Profile> = {
     ],
     intro: [
       'AI 활용 콘텐츠 제작자이자 소프트웨어 개발자입니다.',
-      'GPT와 같은 생성형 AI를 누구나 쉽게 활용할 수 있도록 돕는 콘텐츠를 만들고 있습니다',
+      'GPT와 같은 생성형 AI를 누구나 쉽게 활용할 수 있도록 돕는 콘텐츠를 만들고 있습니다.',
       '현재는 GPT API 활용 프로젝트를 진행 중입니다.',
-      'AI 활용이나 자동화에 관심 있다면 연락 주세요',
+      'AI 활용이나 자동화에 관심 있다면 연락 주세요.',
     ],
-    region: '경기도 김포시 운양동',
+    region: '서울 노원구',
   },
   en: {
-    name: 'ChatKorea',
+    name: 'Chatkoga',
     tagline: 'AI Expert & Entrepreneur',
     email: 'chatgptkrguide@gmail.com',
     photo: '/profile.jpg',
@@ -39,10 +39,10 @@ export const DEV_PROFILES: Record<string, Profile> = {
       'Currently working on projects utilizing GPT API.',
       "Contact me if you're interested in AI utilization or automation.",
     ],
-    region: 'Unyang-dong, Gimpo-si, Gyeonggi-do',
+    region: 'Nowon-gu, Seoul',
   },
   ja: {
-    name: 'チャットコリア',
+    name: 'Chatkoga',
     tagline: 'AI専門家 & 起業家',
     email: 'chatgptkrguide@gmail.com',
     photo: '/profile.jpg',
@@ -57,10 +57,10 @@ export const DEV_PROFILES: Record<string, Profile> = {
       '現在はGPT API活用プロジェクトを進めています。',
       'AI活用や自動化に興味がある方はお問い合わせください。',
     ],
-    region: '京畿道金浦市雲陽洞',
+    region: 'ソウル蘆原区',
   },
   zh: {
-    name: '聊天韩国',
+    name: 'Chatkoga',
     tagline: 'AI专家 & 企业家',
     email: 'chatgptkrguide@gmail.com',
     photo: '/profile.jpg',
@@ -75,7 +75,7 @@ export const DEV_PROFILES: Record<string, Profile> = {
       '目前正在进行GPT API应用项目。',
       '如果您对AI应用或自动化感兴趣，请联系我。',
     ],
-    region: '京畿道金浦市云阳洞',
+    region: '首尔芦原区',
   },
 };
 
