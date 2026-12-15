@@ -87,5 +87,10 @@
   "lessons": "Aprendizados",
   "viewCaseStudy": "Ver mais",
   "projectNotFound": "Projeto não encontrado",
-  "flipCardHint": "Cartão de perfil — use a seta esquerda ou direita para virar"
+  "flipCardHint": "Cartão de perfil — use a seta esquerda ou direita para virar",
+  "chatName": "IA Junsu",
+  "chatStatus": "Costuma responder em segundos",
+  "chatGreeting": "Olá, sou a IA Junsu. Pergunte o que quiser sobre o Junsu.",
+  "remainingShort": "Restam {{count}}",
+  "aiShort": "A IA pode errar"
 }

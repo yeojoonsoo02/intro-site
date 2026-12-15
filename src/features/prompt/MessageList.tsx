@@ -7,38 +7,59 @@ import type { ChatMessage } from './useChat'
 interface MessageListProps {
   messages: ChatMessage[]
   loading: boolean
-  onSuggestionClick: (text: string) => void
   onOpenInquiry: () => void
 }
 
 const MessageList = forwardRef<HTMLDivElement, MessageListProps>(function MessageList(
-  { messages, loading, onSuggestionClick, onOpenInquiry },
+  { messages, loading, onOpenInquiry },
   ref,
 ) {
+  const { t } = useTranslation()
   return (
     <div
       ref={ref}
-      className="max-h-[min(15rem,32dvh)] sm:max-h-72 overflow-y-auto space-y-2 scroll-smooth overscroll-contain"
+      className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-4"
+      style={{ background: 'var(--paper)', borderTop: '1px solid var(--surface-2)', borderBottom: '1px solid var(--surface-2)' }}
       role="log"
       aria-live="polite"
       // 글자 단위로 자라는 답을 조각조각 읽지 않게, 기다리는 동안은 바쁨으로 표시한다.
       aria-busy={loading}
     >
-      {messages.length === 0 && !loading && (
-        <SuggestionsPanel onPick={onSuggestionClick} />
-      )}
-      {messages.map((m) => (
-        <div key={m.id}>
-          <MessageBubble role={m.role} text={m.text} />
-          {m.inquiry && <InquiryButton onClick={onOpenInquiry} />}
-        </div>
-      ))}
-      {loading && <TypingIndicator />}
+      {/* 말이 적을 땐 아래에 붙고, 많아지면 위로 스크롤된다(justify-end를 스크롤 상자에 바로 주면 위쪽이 잘린다). */}
+      <div className="min-h-full flex flex-col justify-end gap-2.5">
+        {/* 첫인사는 화면에만 있는 말 — 대화 기록(history)에는 들어가지 않는다. */}
+        <Bubble side="ai">{t('chatGreeting')}</Bubble>
+        {messages.map((m) => (
+          <Bubble key={m.id} side={m.role === 'user' ? 'me' : 'ai'}>
+            {m.text}
+            {m.inquiry && <InquiryLink onClick={onOpenInquiry} />}
+          </Bubble>
+        ))}
+        {loading && <TypingIndicator />}
+      </div>
     </div>
   )
 })
 
 export default MessageList
+
+function Bubble({ side, children }: { side: 'me' | 'ai'; children: React.ReactNode }): JSX.Element {
+  const me = side === 'me'
+  return (
+    <div
+      className={`text-[0.9375rem] leading-relaxed break-keep whitespace-pre-wrap overflow-wrap-anywhere max-w-[82%] px-3.5 py-2.5 ${
+        me ? 'self-end rounded-[18px] rounded-br-[4px]' : 'self-start rounded-[18px] rounded-bl-[4px]'
+      }`}
+      style={
+        me
+          ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+          : { background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--surface-2)' }
+      }
+    >
+      {children}
+    </div>
+  )
+}
 
 // 기다리는 동안에만 마운트된다 — 점 개수는 마운트할 때마다 1부터 다시 센다.
 function TypingIndicator(): JSX.Element {
@@ -54,8 +75,8 @@ function TypingIndicator(): JSX.Element {
 
   return (
     <div
-      className="text-[0.9375rem] max-w-[85%] sm:max-w-[75%] mr-auto px-3.5 py-2 rounded-xl rounded-bl-sm"
-      style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}
+      className="text-[0.9375rem] self-start px-3.5 py-2.5 rounded-[18px] rounded-bl-[4px]"
+      style={{ background: 'var(--surface)', color: 'var(--muted)', border: '1px solid var(--surface-2)' }}
     >
       <span role="status">{t('typing')}</span>
       {/* 0.5초마다 바뀌는 점은 장식이다 — 읽기 프로그램이 반복해서 읽지 않게 감춘다. */}
@@ -64,68 +85,17 @@ function TypingIndicator(): JSX.Element {
   )
 }
 
-function MessageBubble({ role, text }: { role: ChatMessage['role']; text: string }): JSX.Element {
-  const isUser = role === 'user'
-  const baseCls =
-    'text-[0.9375rem] leading-relaxed break-keep whitespace-pre-wrap overflow-wrap-anywhere max-w-[85%] sm:max-w-[75%] px-3.5 py-2 rounded-xl'
-  const sideCls = isUser ? 'ml-auto rounded-br-sm' : 'mr-auto rounded-bl-sm'
-  const style = isUser
-    ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-    : { background: 'var(--surface-2)', color: 'var(--ink)' }
-  return (
-    <div className={`${baseCls} ${sideCls}`} style={style}>
-      {text}
-    </div>
-  )
-}
-
-function InquiryButton({ onClick }: { onClick: () => void }): JSX.Element {
+// 외주 이야기를 한 답 안쪽, 가는 줄 아래에 붙는 '문의 남기기'.
+function InquiryLink({ onClick }: { onClick: () => void }): JSX.Element {
   const { t } = useTranslation()
   return (
     <button
       type="button"
       onClick={onClick}
-      className="mt-1.5 text-[0.875rem] px-3.5 py-1.5 rounded-full transition-opacity hover:opacity-80"
-      style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+      className="block w-full text-left mt-2.5 pt-2.5 font-semibold transition-opacity hover:opacity-80"
+      style={{ borderTop: '1px solid var(--surface-2)', color: 'var(--accent)' }}
     >
-      {t('inquiryOpen')}
+      {t('inquiryOpen')} →
     </button>
-  )
-}
-
-function SuggestionsPanel({ onPick }: { onPick: (text: string) => void }): JSX.Element {
-  const { t, i18n } = useTranslation()
-  // 외주 문의 문구는 ko·en에만 있다. 다른 언어에서 영어 질문 하나만 섞여 보이지 않게 뺀다.
-  const hasInquiryCopy = i18n.language === 'ko' || i18n.language === 'en'
-  const suggestions = [
-    t('suggestQ1', { defaultValue: '지금 어디야?' }),
-    t('suggestQ2', { defaultValue: '취미가 뭐야?' }),
-    t('suggestQ3', { defaultValue: '좋아하는 음식은?' }),
-    t('suggestQ4', { defaultValue: '요즘 뭐 하고 지내?' }),
-    ...(hasInquiryCopy ? [t('suggestQ5')] : []),
-  ]
-  return (
-    <div className="py-3 space-y-2">
-      <p className="text-center text-[0.875rem] mb-3" style={{ color: 'var(--muted)' }}>
-        {t('typeYourPrompt')}
-      </p>
-      <div className="flex flex-wrap gap-1.5 justify-center">
-        {suggestions.map((q) => (
-          <button
-            key={q}
-            type="button"
-            onClick={() => onPick(q)}
-            className="text-[0.875rem] px-3.5 py-1.5 rounded-full transition-colors hover:opacity-70"
-            style={{
-              border: '1px solid var(--rule)',
-              color: 'var(--ink-2)',
-              background: 'var(--surface)',
-            }}
-          >
-            {q}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }
