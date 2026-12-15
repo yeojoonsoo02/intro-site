@@ -117,5 +117,10 @@
   "inquirySent": "Got it. I'll get back to you at the contact you left.",
   "inquiryBackToChat": "Back to chat",
   "inquiryError": "Couldn't send. Please try again shortly or email yeojoonsoo02@gmail.com.",
-  "inquiryLimited": "Too many inquiries in a short time. Please try again in an hour."
+  "inquiryLimited": "Too many inquiries in a short time. Please try again in an hour.",
+  "chatName": "AI Junsu",
+  "chatStatus": "Usually replies in a few seconds",
+  "chatGreeting": "Hi, I'm AI Junsu. Ask me anything about Junsu.",
+  "remainingShort": "{{count}} left",
+  "aiShort": "AI can make mistakes"
 }

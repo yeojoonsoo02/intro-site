@@ -87,5 +87,10 @@
   "lessons": "Erkenntnisse",
   "viewCaseStudy": "Mehr lesen",
   "projectNotFound": "Projekt nicht gefunden",
-  "flipCardHint": "Profilkarte — mit der linken oder rechten Pfeiltaste umdrehen"
+  "flipCardHint": "Profilkarte — mit der linken oder rechten Pfeiltaste umdrehen",
+  "chatName": "KI-Junsu",
+  "chatStatus": "Antwortet meist in Sekunden",
+  "chatGreeting": "Hallo, ich bin KI-Junsu. Frag mich alles über Junsu.",
+  "remainingShort": "Noch {{count}}",
+  "aiShort": "KI kann sich irren"
 }

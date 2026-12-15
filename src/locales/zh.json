@@ -87,5 +87,10 @@
   "lessons": "收获",
   "viewCaseStudy": "查看详情",
   "projectNotFound": "未找到项目",
-  "flipCardHint": "个人资料卡 — 按左右方向键翻转"
+  "flipCardHint": "个人资料卡 — 按左右方向键翻转",
+  "chatName": "AI Junsu",
+  "chatStatus": "通常几秒内回复",
+  "chatGreeting": "你好，我是 AI Junsu。关于 Junsu 的事尽管问吧。",
+  "remainingShort": "剩 {{count}} 次",
+  "aiShort": "AI 可能会出错"
 }

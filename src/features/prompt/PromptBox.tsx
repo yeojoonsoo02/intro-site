@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/lib/AuthProvider'
 import { useChat } from './useChat'
@@ -21,7 +22,6 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
   const { t } = useTranslation()
   const { user, login } = useAuth()
   const { messages, loading, streaming, remaining, limitExhausted, send } = useChat()
-  const [collapsed, setCollapsed] = useState(false)
   // 외주 문의 폼이 열려 있는 동안은 대화 대신 폼을 보여 준다.
   const [inquiryOpen, setInquiryOpen] = useState(false)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -68,9 +68,9 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
   const maxChars = user ? MAX_CHARS_USER : MAX_CHARS_GUEST
 
   useEffect(() => {
-    if (collapsed || !listRef.current) return
+    if (!listRef.current) return
     listRef.current.scrollTop = listRef.current.scrollHeight
-  }, [messages, collapsed, open])
+  }, [messages, open, loading])
 
   useEffect(() => {
     if (!open) return
@@ -84,93 +84,109 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
       // 페이지 위에 겹쳐 뜨지만 뒤쪽을 막지 않는 패널이라 aria-modal 은 주지 않는다.
       role="dialog"
       aria-label={t('prompt')}
-      // 키보드가 뜨면 가용 높이가 ~300px로 줄어 헤더(닫기 버튼)가 화면 밖으로 밀렸다.
-      // 뷰포트 기준 상한 + 스크롤로 항상 닫을 수 있게 한다.
+      // 폰: 아래에서 올라오는 판(화면의 88%). PC: 오른쪽 아래 작은 창 — 읽던 페이지를 덮지 않는다.
+      // 높이를 dvh로 잡고 안쪽을 flex로 나눠, 키보드가 떠서 높이가 줄면 대화 칸만 줄고 머리말·입력창은 남는다.
       // 닫힌 패널은 화면 아래로 밀어 둘 뿐이라 전체 페이지 캡처·바닥 당김(오버스크롤)에서 펼쳐진 채로 보였다 → 미끄러져 내려간 뒤 숨긴다.
-      className={`fixed bottom-0 left-0 w-full max-h-[85dvh] overflow-y-auto overscroll-contain backdrop-blur-md border-t p-3 transition-[transform,visibility] duration-300 z-40 ${
-        open ? 'translate-y-0 visible' : 'translate-y-full pointer-events-none invisible'
+      className={`fixed z-40 flex flex-col overflow-hidden inset-x-0 bottom-0 h-[min(88dvh,46rem)] rounded-t-[20px] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[23.5rem] sm:h-[min(37.5rem,calc(100dvh-3rem))] sm:rounded-2xl transition-[transform,opacity,visibility] duration-300 ${
+        open
+          ? 'translate-y-0 opacity-100 visible'
+          : 'translate-y-full sm:translate-y-4 sm:opacity-0 pointer-events-none invisible'
       }`}
       style={{
-        background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
-        borderColor: 'var(--rule)',
-        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+        background: 'var(--surface)',
+        boxShadow: '0 -8px 30px rgb(0 0 0 / 0.12), 0 12px 40px rgb(0 0 0 / 0.12)',
       }}
     >
-      <div className="max-w-xl mx-auto flex flex-col gap-3">
-        <Header
-          collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((v) => !v)}
-          onClose={onClose}
+      <Header onClose={onClose} />
+
+      {inquiryOpen ? (
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3" style={{ borderTop: '1px solid var(--surface-2)' }}>
+          <InquiryForm onClose={() => setInquiryOpen(false)} prefill={buildInquiryPrefill(messages)} />
+        </div>
+      ) : (
+        <MessageList
+          ref={listRef}
+          messages={messages}
+          // 첫 글자가 도착하면 답변 말풍선이 자라기 시작하므로 "입력 중" 표시는 거둔다.
+          loading={loading && !streaming}
+          onOpenInquiry={() => setInquiryOpen(true)}
         />
+      )}
 
-        {inquiryOpen && <InquiryForm onClose={() => setInquiryOpen(false)} prefill={buildInquiryPrefill(messages)} />}
-
-        {!collapsed && !inquiryOpen && (
-          <MessageList
-            ref={listRef}
-            messages={messages}
-            // 첫 글자가 도착하면 답변 말풍선이 자라기 시작하므로 "입력 중" 표시는 거둔다.
-            loading={loading && !streaming}
-            onSuggestionClick={send}
-            onOpenInquiry={() => setInquiryOpen(true)}
-          />
-        )}
-
-        {limitExhausted && (
-          <p className="text-xs text-center py-1" style={{ color: 'var(--muted)' }}>
-            {t('noQuestionsLeft')}
+      {!inquiryOpen && (
+        <div className="shrink-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+          {!limitExhausted && !loading && (
+            <Suggestions asked={messages.filter((m) => m.role === 'user').map((m) => m.text)} onPick={send} />
+          )}
+          {limitExhausted && (
+            <p className="text-[0.8125rem] text-center px-4 pt-2.5" style={{ color: 'var(--muted)' }}>
+              {t('noQuestionsLeft')}
+            </p>
+          )}
+          <div className="px-3.5 pt-2">
+            <PromptInput
+              ref={inputRef}
+              maxChars={maxChars}
+              disabled={loading}
+              limitExhausted={limitExhausted}
+              remaining={remaining}
+              onSend={send}
+            />
+          </div>
+          <p className="text-[0.8125rem] text-center px-4 pt-1.5" style={{ color: 'var(--muted)' }}>
+            {t('aiShort')}
+            {!user && (
+              <>
+                {' · '}
+                <button
+                  type="button"
+                  onClick={() => login()}
+                  className="underline underline-offset-2 hover:opacity-80"
+                  style={{ color: 'var(--ink-2)' }}
+                >
+                  {t('loginForMore')}
+                </button>
+              </>
+            )}
           </p>
-        )}
-
-        {!inquiryOpen && (
-        <PromptInput
-          ref={inputRef}
-          maxChars={maxChars}
-          disabled={loading}
-          limitExhausted={limitExhausted}
-          onSend={send}
-        />
-        )}
-
-        <Footer
-          showLogin={!user}
-          onLogin={() => login()}
-          remaining={remaining}
-          limitExhausted={limitExhausted}
-        />
-      </div>
+        </div>
+      )}
     </div>
   )
 }
 
-interface HeaderProps {
-  collapsed: boolean
-  onToggleCollapsed: () => void
-  onClose: () => void
-}
-
-function Header({ collapsed, onToggleCollapsed, onClose }: HeaderProps): JSX.Element {
+function Header({ onClose }: { onClose: () => void }): JSX.Element {
   const { t } = useTranslation()
   return (
-    <div className="flex justify-between items-center">
-      <button
-        type="button"
-        aria-label={collapsed ? t('showConversation') : t('hideConversation')}
-        onClick={onToggleCollapsed}
-        className="text-[0.8125rem] px-3 py-2 transition-colors"
-        style={{
-          border: '1px solid var(--rule)',
-          color: 'var(--ink-2)',
-          borderRadius: 'var(--r-md)',
-        }}
-      >
-        {collapsed ? t('showConversation') : t('hideConversation')}
-      </button>
+    <div className="shrink-0 flex items-center gap-3 pl-4 pr-2 py-2.5">
+      <span className="relative shrink-0">
+        <Image
+          src="/profile.jpg"
+          alt=""
+          width={40}
+          height={40}
+          className="w-10 h-10 rounded-full object-cover"
+          style={{ border: '1px solid var(--rule)' }}
+        />
+        <span
+          aria-hidden="true"
+          className="absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full"
+          style={{ background: '#2f9e5b', boxShadow: '0 0 0 2px var(--surface)' }}
+        />
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className="text-[1.0625rem] font-bold leading-tight" style={{ color: 'var(--ink)' }}>
+          {t('chatName')}
+        </p>
+        <p className="text-[0.8125rem]" style={{ color: 'var(--muted)' }}>
+          {t('chatStatus')}
+        </p>
+      </div>
       <button
         type="button"
         onClick={onClose}
         aria-label={t('close')}
-        className="w-9 h-9 flex items-center justify-center rounded-full transition-colors hover:opacity-70"
+        className="w-11 h-11 flex items-center justify-center rounded-full transition-colors hover:opacity-70"
         style={{ color: 'var(--muted)' }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -181,42 +197,32 @@ function Header({ collapsed, onToggleCollapsed, onClose }: HeaderProps): JSX.Ele
   )
 }
 
-interface FooterProps {
-  showLogin: boolean
-  onLogin: () => void
-  remaining: number | null
-  limitExhausted: boolean
-}
-
-function Footer({ showLogin, onLogin, remaining, limitExhausted }: FooterProps): JSX.Element {
-  const { t } = useTranslation()
+// 입력창 바로 위, 옆으로 미는 질문 줄. 이미 물어본 건 뺀다.
+function Suggestions({ asked, onPick }: { asked: string[]; onPick: (text: string) => void }): JSX.Element | null {
+  const { t, i18n } = useTranslation()
+  // 외주 문의 문구는 ko·en에만 있다. 다른 언어에서 영어 질문 하나만 섞여 보이지 않게 뺀다.
+  const hasInquiryCopy = i18n.language === 'ko' || i18n.language === 'en'
+  const list = [
+    t('suggestQ1'),
+    t('suggestQ4'),
+    ...(hasInquiryCopy ? [t('suggestQ5')] : []),
+    t('suggestQ2'),
+    t('suggestQ3'),
+  ].filter((q) => !asked.includes(q))
+  if (list.length === 0) return null
   return (
-    <div className="flex flex-col-reverse gap-1.5 sm:flex-row sm:justify-between sm:items-center">
-      {/* 10.4px에 opacity까지 겹쳐 실효 대비가 3:1 아래였다 */}
-      <p className="text-[0.8125rem]" style={{ color: 'var(--muted)' }}>
-        {t('aiDisclaimer')}
-      </p>
-      <div className="flex items-center gap-2 shrink-0">
-        {showLogin && (
-          <button
-            type="button"
-            onClick={onLogin}
-            className="text-[0.8125rem] px-2.5 py-1 transition-colors hover:opacity-80"
-            style={{
-              color: 'var(--accent)',
-              border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)',
-              borderRadius: 'var(--r-md)',
-            }}
-          >
-            {t('loginForMore')}
-          </button>
-        )}
-        {remaining !== null && !limitExhausted && (
-          <p className="meta">
-            {t('remaining', { count: remaining })}
-          </p>
-        )}
-      </div>
+    <div className="flex gap-2 overflow-x-auto px-3.5 pt-2.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {list.map((q) => (
+        <button
+          key={q}
+          type="button"
+          onClick={() => onPick(q)}
+          className="shrink-0 text-[0.875rem] px-3.5 py-2 rounded-full transition-opacity hover:opacity-75 whitespace-nowrap"
+          style={{ background: 'var(--surface-2)', color: 'var(--ink-2)' }}
+        >
+          {q}
+        </button>
+      ))}
     </div>
   )
 }

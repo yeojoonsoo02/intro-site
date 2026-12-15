@@ -87,5 +87,10 @@
   "lessons": "学んだこと",
   "viewCaseStudy": "詳しく見る",
   "projectNotFound": "プロジェクトが見つかりません",
-  "flipCardHint": "プロフィールカード — 左右の矢印キーで裏返す"
+  "flipCardHint": "プロフィールカード — 左右の矢印キーで裏返す",
+  "chatName": "AI Junsu",
+  "chatStatus": "ふだん数秒で返信します",
+  "chatGreeting": "こんにちは、AI Junsuです。Junsuについて気軽に聞いてください。",
+  "remainingShort": "残り{{count}}回",
+  "aiShort": "AIは間違えることがあります"
 }

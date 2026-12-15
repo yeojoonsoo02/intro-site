@@ -117,5 +117,10 @@
   "inquirySent": "문의가 잘 들어왔어요. 적어 주신 연락처로 직접 연락드릴게요.",
   "inquiryBackToChat": "대화로 돌아가기",
   "inquiryError": "보내지 못했어요. 잠시 뒤 다시 시도하거나 yeojoonsoo02@gmail.com으로 보내 주세요.",
-  "inquiryLimited": "짧은 시간에 여러 번 보내셨어요. 한 시간 뒤 다시 시도해 주세요."
+  "inquiryLimited": "짧은 시간에 여러 번 보내셨어요. 한 시간 뒤 다시 시도해 주세요.",
+  "chatName": "AI 준수",
+  "chatStatus": "보통 몇 초 안에 답해요",
+  "chatGreeting": "안녕하세요, AI 준수예요. 준수에 대해 궁금한 걸 편하게 물어보세요.",
+  "remainingShort": "{{count}}번 남음",
+  "aiShort": "AI라 틀릴 수 있어요"
 }
