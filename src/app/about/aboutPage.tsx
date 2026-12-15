@@ -21,7 +21,7 @@ const ABOUT_META: Record<Lang, AboutMeta> = {
     title: "여준수 (Yeo Junsu) — 공식 소개 · About",
     description: "대학생 개발자 여준수(Yeo Junsu)의 공식 소개. 기술 스택, 가치관, 연락처를 확인할 수 있습니다.",
     heading: "여준수입니다",
-    intro: "대학생 개발자입니다. 여정·프로젝트를 모아뒀고, 궁금한 건 AI에게 물어볼 수 있어요.",
+    intro: "대학생 개발자입니다. 여정과 프로젝트를 모아 뒀고, 궁금한 건 AI에게 물어볼 수 있습니다.",
   },
   en: {
     title: "Yeo Junsu (여준수) — About",
