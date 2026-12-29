@@ -7,6 +7,7 @@ import { chatProvider, startChatStream, type ChatProvider, type ChatStream } fro
 import { isBot, resolveFallbackUrl } from './security'
 import { createReplyFilter, filterReply } from './replyFilter'
 import { fireSideEffects } from './sideEffects'
+import { visitRef, type VisitRef } from '@/lib/siteEvents'
 import {
   sanitizeHistory,
   formatHistoryForPrompt,
@@ -73,6 +74,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     ? { uid: verifiedUser.uid, email: verifiedUser.email }
     : null
 
+  // 방문 기록과 잇는 무작위 세션 번호(없을 수도 있다). 대화 로그에만 붙인다.
+  const visit = visitRef(body)
+
   const ip = getClientIp(req)
   // 로그인 사용자는 uid 기준으로 제한(IP 공유 환경에서도 정확). 게스트는 IP 기준.
   const rateLimitKey = verifiedUser ? `uid_${verifiedUser.uid}` : ip
@@ -103,10 +107,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // ANTHROPIC_API_KEY 가 있으면 Claude, 없으면 GEMINI_API_KEY 로 Gemini, 둘 다 없으면 외부 대체 서비스로
   const provider = chatProvider()
   if (!provider) {
-    return await proxyToFallback(message, userInfo, rateLimit.remaining, history, historyTruncated)
+    return await proxyToFallback(message, userInfo, rateLimit.remaining, history, historyTruncated, visit)
   }
 
-  return await callModel(provider, message, userInfo, rateLimit.remaining, history, historyTruncated)
+  return await callModel(provider, message, userInfo, rateLimit.remaining, history, historyTruncated, visit)
 }
 
 // 포트폴리오 상세(수치·사례)는 질문에 프로젝트 얘기가 있을 때만 넣는다. 그런데 앞 답에서
@@ -123,6 +127,7 @@ async function proxyToFallback(
   remaining: number,
   history: HistoryTurn[],
   historyTruncated: boolean,
+  visit: VisitRef | null,
 ): Promise<NextResponse> {
   const url = resolveFallbackUrl()
   if (!url) {
@@ -163,7 +168,7 @@ async function proxyToFallback(
     const replyText = typeof rawReply === 'string' ? filterReply(rawReply).text : ''
     const reply = replyText || FALLBACK_REPLY
 
-    fireSideEffects(message, reply, userInfo, !replyText)
+    fireSideEffects(message, reply, userInfo, !replyText, visit)
     return NextResponse.json({
       reply,
       // 외부 서비스가 자체 카운터를 주면 그것을, 아니면 우리 rate limit 잔여 횟수를 쓴다.
@@ -187,6 +192,7 @@ async function callModel(
   remaining: number,
   history: HistoryTurn[],
   historyTruncated: boolean,
+  visit: VisitRef | null,
 ): Promise<NextResponse> {
   try {
     const systemPrompt = await buildSystemPrompt(contextQuery(message, history), { historyTruncated })
@@ -206,7 +212,7 @@ async function callModel(
     }
 
     if (!stream) {
-      fireSideEffects(message, FALLBACK_REPLY, userInfo, true)
+      fireSideEffects(message, FALLBACK_REPLY, userInfo, true, visit)
       return textResponse(FALLBACK_REPLY, remaining)
     }
 
@@ -217,7 +223,7 @@ async function callModel(
       resolveReply = resolve
     })
     let streamFailed = false
-    fireSideEffects(message, replyDone, userInfo, replyDone.then(() => streamFailed))
+    fireSideEffects(message, replyDone, userInfo, replyDone.then(() => streamFailed), visit)
 
     const encoder = new TextEncoder()
     const activeStream = stream

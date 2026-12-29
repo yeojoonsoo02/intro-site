@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { InquiryPrefill } from './inquiryPrefill'
+import { track } from '@/lib/track'
 import { INQUIRY_BUDGETS, INQUIRY_PRODUCTS, type InquiryBudget, type InquiryProduct } from './inquiryOptions'
 
 // 외주 문의 폼. 챗봇이 외주 이야기를 하면 말풍선 아래 버튼으로 열린다(PromptBox).
@@ -60,12 +61,15 @@ export default function InquiryForm({ onClose, prefill }: InquiryFormProps): JSX
           lang: i18n.language,
         }),
       })
+      // 방문 기록에는 보냈는지와 고른 상품·예산 구간만 남긴다(이름·연락처·내용은 넣지 않는다).
+      track('inquiry_submit', { ok: res.ok, status: res.status, product, budget })
       if (res.status === 429) {
         setStatus('limited')
         return
       }
       setStatus(res.ok ? 'sent' : 'error')
     } catch {
+      track('inquiry_submit', { ok: false, status: 0 })
       setStatus('error')
     }
   }

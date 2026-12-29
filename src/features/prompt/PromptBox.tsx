@@ -9,16 +9,19 @@ import MessageList from './MessageList'
 import PromptInput from './PromptInput'
 import InquiryForm from './InquiryForm'
 import { buildInquiryPrefill } from './inquiryPrefill'
+import { track } from '@/lib/track'
 
 const MAX_CHARS_GUEST = 200
 const MAX_CHARS_USER = 500
 
 interface PromptBoxProps {
   open: boolean
+  /** 어느 버튼으로 열었는지(home_cta·about_cta·banner·menu) — 방문 기록용 */
+  source: string
   onClose: () => void
 }
 
-export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Element {
+export default function PromptBox({ open, source, onClose }: PromptBoxProps): JSX.Element {
   const { t } = useTranslation()
   const { user, login } = useAuth()
   const { messages, loading, streaming, remaining, limitExhausted, send } = useChat()
@@ -65,6 +68,25 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
 
+  // 방문 기록: 연 순간(어느 버튼인지)과 닫은 순간(열어 둔 시간·보낸 질문 수).
+  const openedAt = useRef(0)
+  const turns = useRef(0)
+  useEffect(() => {
+    turns.current = messages.filter((m) => m.role === 'user').length
+  }, [messages])
+  useEffect(() => {
+    if (open) {
+      openedAt.current = Date.now()
+      track('chat_open', { src: source })
+      return
+    }
+    if (openedAt.current === 0) return
+    track('chat_close', { ms: Date.now() - openedAt.current, turns: turns.current })
+    openedAt.current = 0
+    // source 는 열 때 정해져 열려 있는 동안 바뀌지 않는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
   const maxChars = user ? MAX_CHARS_USER : MAX_CHARS_GUEST
 
   useEffect(() => {
@@ -109,14 +131,17 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
           messages={messages}
           // 첫 글자가 도착하면 답변 말풍선이 자라기 시작하므로 "입력 중" 표시는 거둔다.
           loading={loading && !streaming}
-          onOpenInquiry={() => setInquiryOpen(true)}
+          onOpenInquiry={() => {
+            track('inquiry_open')
+            setInquiryOpen(true)
+          }}
         />
       )}
 
       {!inquiryOpen && (
         <div className="shrink-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           {!limitExhausted && !loading && (
-            <Suggestions asked={messages.filter((m) => m.role === 'user').map((m) => m.text)} onPick={send} />
+            <Suggestions asked={messages.filter((m) => m.role === 'user').map((m) => m.text)} onPick={(text, chip) => send(text, chip)} />
           )}
           {limitExhausted && (
             <p className="text-[0.8125rem] text-center px-4 pt-2.5" style={{ color: 'var(--muted)' }}>
@@ -140,7 +165,10 @@ export default function PromptBox({ open, onClose }: PromptBoxProps): JSX.Elemen
                 {' · '}
                 <button
                   type="button"
-                  onClick={() => login()}
+                  onClick={() => {
+                    track('chat_login_click')
+                    login()
+                  }}
                   className="underline underline-offset-2 hover:opacity-80"
                   style={{ color: 'var(--ink-2)' }}
                 >
@@ -198,25 +226,21 @@ function Header({ onClose }: { onClose: () => void }): JSX.Element {
 }
 
 // 입력창 바로 위, 옆으로 미는 질문 줄. 이미 물어본 건 뺀다.
-function Suggestions({ asked, onPick }: { asked: string[]; onPick: (text: string) => void }): JSX.Element | null {
+function Suggestions({ asked, onPick }: { asked: string[]; onPick: (text: string, chip: string) => void }): JSX.Element | null {
   const { t, i18n } = useTranslation()
   // 외주 문의 문구는 ko·en에만 있다. 다른 언어에서 영어 질문 하나만 섞여 보이지 않게 뺀다.
   const hasInquiryCopy = i18n.language === 'ko' || i18n.language === 'en'
-  const list = [
-    t('suggestQ1'),
-    t('suggestQ4'),
-    ...(hasInquiryCopy ? [t('suggestQ5')] : []),
-    t('suggestQ2'),
-    t('suggestQ3'),
-  ].filter((q) => !asked.includes(q))
+  // 열쇠 이름은 방문 기록에 남는다 — 어느 추천 질문이 눌리는지 언어와 상관없이 세려고.
+  const keys = ['suggestQ1', 'suggestQ4', ...(hasInquiryCopy ? ['suggestQ5'] : []), 'suggestQ2', 'suggestQ3']
+  const list = keys.map((key) => ({ key, q: t(key) })).filter(({ q }) => !asked.includes(q))
   if (list.length === 0) return null
   return (
     <div className="flex gap-2 overflow-x-auto px-3.5 pt-2.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {list.map((q) => (
+      {list.map(({ key, q }) => (
         <button
-          key={q}
+          key={key}
           type="button"
-          onClick={() => onPick(q)}
+          onClick={() => onPick(q, key)}
           className="shrink-0 text-[0.875rem] px-3.5 py-2 rounded-full transition-opacity hover:opacity-75 whitespace-nowrap"
           style={{ background: 'var(--surface-2)', color: 'var(--ink-2)' }}
         >

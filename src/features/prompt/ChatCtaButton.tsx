@@ -6,15 +6,18 @@ export default function ChatCtaButton({
   label,
   variant = 'primary',
   className = '',
+  source = 'cta',
 }: {
   label: string;
   variant?: 'primary' | 'ghost';
   className?: string;
+  /** 방문 기록에 남길 버튼 자리(home_cta·about_cta) */
+  source?: string;
 }): JSX.Element {
   return (
     <button
       type="button"
-      onClick={() => window.dispatchEvent(new Event('open-prompt'))}
+      onClick={() => window.dispatchEvent(new CustomEvent('open-prompt', { detail: { source } }))}
       className={`btn ${variant === 'primary' ? 'btn-primary' : 'btn-ghost'} ${className}`}
     >
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

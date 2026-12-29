@@ -84,6 +84,19 @@ React는 아직 **18.3.1**이다(Next 16 + React 18 조합). 19 전용 API를 �
 
 **개인정보 경계.** 실시간 컨텍스트(`lib/liveContext`)는 위치(현재·최근 이동 기록·날짜별 머문 곳)와 수면(기록일·취침/기상·단계), 할 일 목록, 영어 공부 기록을 **그대로 넘기고**, GPS 좌표는 넘기지 않는다. 챗봇은 위치·수면 시각·집/학교 위치 질문에 답한다 — 2026-09-10에 막았다가 2026-09-16 본인 결정으로 다시 열었다. 생일은 월·일까지 모델에 준다(`lib/dateContext.ts`, 2026-09-17 공개). 장소 이름에 지인 이름이 들어 있어도("OOO 집") 가리지 않고 그대로 넘긴다 — 2026-10-01에 가렸다가 본인 요청으로 되돌렸다. “개인정보가 새는 버그”로 보고 다시 막지 말 것. 서버 캐시(live·blog·timetable·portfolioContext·portfolioData·about·home)는 `lib/cached.ts` 헬퍼를 쓴다.
 
+## 4-1. 방문 기록 (2026-12-29)
+
+방문자가 무엇을 보고 어디서 나가는지, 채팅을 얼마나 여는지 직접 기록한다(바깥 분석 도구 없음).
+
+- 흐름: 브라우저 `lib/track.ts`(쌓기·보내기) + `features/analytics/SiteTracker.tsx`(본 화면·머문 시간·스크롤·누른 것, `RootShell`에 한 번) → `POST /api/track` → Firestore `site_events`(기록 하나가 문서 하나). 채팅 쪽 기록은 `TopBar`·`PromptBox`·`useChat`·`ChatInviteBanner`·`InquiryForm`에서 `track()`을 부른다. 기록 종류는 `lib/siteEvents.ts`의 `EVENT_TYPES` — **새 종류를 쓰려면 여기에 먼저 넣는다**(없는 종류는 서버가 버린다).
+- **보기: `npm run stats`**(`-- --days 30`, `-- --all`은 내 기기 포함). 터미널에 요약, 자세한 판(방문 하나하나의 흐름·대화)은 `site-stats/report.html`(gitignore — 방문자가 친 질문이 들어 있다). 계산은 `lib/siteStats.ts`.
+- **넣지 않는 것: IP·입력한 글·연락처.** 질문 글은 `chat_logs`에만 있고, 채팅 요청에 같이 가는 무작위 세션 번호(`sid`)로 방문 기록과 잇는다. IP는 횟수 제한에만 쓴다. 누른 버튼의 이름(40자)과 링크 주소는 남는다 — 방문자가 쓴 글이 버튼 이름으로 나오는 화면을 만들면 `data-track`으로 이름을 고정할 것.
+- 기록하지 않는 브라우저: 추적 거부 신호(GPC·DNT)를 켠 곳, 자동화 브라우저(`navigator.webdriver` — 그래서 e2e가 운영 기록에 안 섞인다), 봇 UA(서버 `isBot`).
+- **내 기기 빼기: 그 브라우저에서 `/?own=1`을 한 번 연다**(`/?own=0`으로 지움). 기록은 남되 `own: true`가 붙어 통계 기본값에서 빠진다. 카톡·인스타 인앱 브라우저는 저장소가 따로라 각각 한 번씩.
+- 머문 시간은 떠나는 순간뿐 아니라 머무는 중간(2·5·10·20·30초…)에도 남긴다. 떠날 때 보내는 전송(beacon)을 브라우저가 버릴 수 있어서다 — 자동화 브라우저에서 다른 주소로 넘어갈 때 실제로 빠졌다. 통계는 같은 화면의 가장 큰 값을 쓴다. 중간 기록을 "중복"이라고 지우지 말 것.
+- 비용 막기: IP당 시간당 묶음 300개 + 사이트 전체 하루 3,000개(`api/track/route.ts`). 문서에 `expireAt`(1년 뒤)이 들어간다 — `site_events` 컬렉션에 TTL 정책을 켜야 지워진다(콘솔에서 한 번).
+- 시험: `tests/unit/site-events.spec.ts`·`site-stats.spec.ts`, `tests/e2e/tracking.spec.ts`(가짜 `/api/track`), `tests/api/track.spec.ts`(거절만 — 저장되는 요청은 보내지 않는다).
+
 ## 5. 시크릿
 
 `.env.local`(로컬) / Vercel 환경변수(프로덕션). `.env.example`에 키 이름만 둔다.

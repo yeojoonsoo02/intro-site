@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { track } from '@/lib/track';
 
 const SWIPE_THRESHOLD = 60;
 const MAX_SWIPE_ANGLE = 45;
@@ -65,6 +66,7 @@ export default function useCardFlip({ innerRef, onAngleChange }: UseCardFlipProp
     if (!innerRef.current) return;
     currentAngle.current += 180 * direction;
     setIsFlipped(currentAngle.current % 360 !== 0);
+    track('card_flip', { by: 'key', back: currentAngle.current % 360 !== 0 });
     settle();
   };
 
@@ -78,6 +80,7 @@ export default function useCardFlip({ innerRef, onAngleChange }: UseCardFlipProp
       const direction = previewAngle.current > 0 ? 1 : -1;
       currentAngle.current += 180 * direction;
       setIsFlipped(currentAngle.current % 360 !== 0);
+      track('card_flip', { by: 'swipe', back: currentAngle.current % 360 !== 0 });
     }
 
     settle();

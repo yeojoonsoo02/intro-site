@@ -136,7 +136,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
 
         {/* 이 사이트의 대표 기능은 AI 대화 — 첫 화면에 상시 노출되는 진입점 */}
         <div className="mt-5 flex justify-center">
-          <ChatCtaButton label={t('chatInvite')} className="!rounded-full" />
+          <ChatCtaButton label={t('chatInvite')} className="!rounded-full" source="home_cta" />
         </div>
 
         {/* 더 알고 싶은 사람을 소개 페이지로 */}

@@ -56,3 +56,6 @@ next-env.d.ts
 
 # 챗봇 말투 평가 결과(npm run persona:eval) — 실시간 위치·수면 등이 답변에 섞여 있다
 /eval-results/
+
+# 방문 통계 보고서(npm run stats) — 방문자가 친 질문이 들어 있다
+/site-stats/
