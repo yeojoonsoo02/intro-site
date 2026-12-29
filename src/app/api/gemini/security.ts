@@ -8,7 +8,11 @@ const ALLOWED_FALLBACK_HOSTS = new Set<string>([
   'gemini-api-565729687872.asia-northeast3.run.app',
 ])
 
-export function isBot(req: NextRequest): boolean {
+/**
+ * allowSource 를 주면 '어느 페이지에서 온 요청을 받을지'를 그 함수로 정한다(방문 기록은 다른 사이트에서도 받는다).
+ * 주지 않으면 이 사이트에서 온 요청만 받는다.
+ */
+export function isBot(req: NextRequest, allowSource: (source: string, host: string | null) => boolean = isSameSite): boolean {
   const ua = req.headers.get('user-agent') || ''
   if (!ua || ua.length < 10) return true
   if (BOT_UA_PATTERNS.test(ua)) return true
@@ -18,7 +22,7 @@ export function isBot(req: NextRequest): boolean {
   if (!origin && !referer) return true
   // 있기만 하면 통과시키던 것을 값까지 본다 — 다른 사이트의 페이지가 방문자 브라우저로 이 API를
   // 부르는 길을 막는다(헤더를 직접 지어내는 스크립트까지 막지는 못한다. 그건 rate limit 몫).
-  if (!isSameSite(origin || referer, req.headers.get('host'))) return true
+  if (!allowSource(origin || referer, req.headers.get('host'))) return true
   if (!accept.includes('json') && !accept.includes('*/*')) return true
   return false
 }

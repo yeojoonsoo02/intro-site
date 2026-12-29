@@ -1,6 +1,6 @@
 // 쌓인 방문 기록(site_events)과 채팅 로그(chat_logs)를 통계로 바꾼다. 화면 없이 숫자만 만든다 —
 // 보여 주는 쪽은 scripts/site-stats.ts.
-import type { CleanEvent, RefSource } from './siteEvents'
+import { SITE_ROOT, type CleanEvent, type RefSource } from './siteEvents'
 
 export interface StoredEvent extends CleanEvent {
   sid: string
@@ -12,6 +12,8 @@ export interface StoredEvent extends CleanEvent {
   c?: string
   /** 기기 종류 */
   d?: string
+  /** 어느 사이트의 기록인지. 2026-12-29 이전 기록에는 없다(소개 사이트 것) */
+  site?: string
 }
 
 export interface ChatLogRow {
@@ -106,6 +108,8 @@ export interface SiteStats {
   pages: PageStat[]
   flows: Array<{ from: string; to: string; count: number }>
   clicks: Array<{ label: string; zone: string; href: string; count: number; sessions: number }>
+  /** 사이트가 직접 남긴 기록(custom)을 이름별로 */
+  customs: Array<{ name: string; count: number; sessions: number }>
   chat: ChatStat
   sessions: SessionStat[]
 }
@@ -169,6 +173,24 @@ function buildSession(sid: string, list: StoredEvent[], chats: ChatLogRow[]): Se
   }
 }
 
+const siteName = (e: StoredEvent): string => e.site || SITE_ROOT
+
+/** 한 사이트의 기록만. 사이트 이름이 없는 옛 기록은 소개 사이트 것으로 본다. */
+export function eventsOfSite(all: StoredEvent[], site: string): StoredEvent[] {
+  return all.filter((e) => siteName(e) === site)
+}
+
+/** 사이트별 방문자·방문·화면 수(방문이 많은 순). 기록이 있는 사이트만 나온다. */
+export function siteTotals(all: StoredEvent[], opts: { includeOwn?: boolean } = {}): Array<{ site: string; visitors: number; sessions: number; pageviews: number }> {
+  return [...new Set(all.map(siteName))]
+    .map((site) => {
+      const t = buildStats(eventsOfSite(all, site), [], opts).totals
+      return { site, visitors: t.visitors, sessions: t.sessions, pageviews: t.pageviews }
+    })
+    .filter((x) => x.sessions > 0)
+    .sort((a, b) => b.sessions - a.sessions || b.pageviews - a.pageviews || a.site.localeCompare(b.site))
+}
+
 export function buildStats(all: StoredEvent[], chats: ChatLogRow[], opts: { includeOwn?: boolean } = {}): SiteStats {
   const bySid = new Map<string, StoredEvent[]>()
   for (const e of all) {
@@ -226,6 +248,19 @@ export function buildStats(all: StoredEvent[], chats: ChatLogRow[], opts: { incl
   const clicks = [...clickMap.values()]
     .map((c) => ({ label: c.label, zone: c.zone, href: c.href, count: c.count, sessions: c.sids.size }))
     .sort((a, b) => b.count - a.count)
+
+  const customMap = new Map<string, { count: number; sids: Set<string> }>()
+  for (const e of events) {
+    if (e.type !== 'custom') continue
+    const name = str(e.p.name) || '(이름 없음)'
+    const stat = customMap.get(name) ?? { count: 0, sids: new Set<string>() }
+    stat.count += 1
+    stat.sids.add(e.sid)
+    customMap.set(name, stat)
+  }
+  const customs = [...customMap]
+    .map(([name, c]) => ({ name, count: c.count, sessions: c.sids.size }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 
   // 채팅
   const sends = events.filter((e) => e.type === 'chat_send')
@@ -310,6 +345,7 @@ export function buildStats(all: StoredEvent[], chats: ChatLogRow[], opts: { incl
     langs: tally(sessions.map((s) => s.lang || '모름')),
     pages,
     flows,
+    customs,
     clicks,
     chat,
     sessions,

@@ -20,9 +20,36 @@ export const EVENT_TYPES = [
   'inquiry_open', // 문의 폼을 엶
   'inquiry_submit', // 문의를 보냄(성공 여부)
   'js_error', // 화면 오류
+  'custom', // 사이트가 직접 남기는 기록(p.name 이 이름) — 다른 사이트의 window.visit(이름, 값)
 ] as const
 
 export type EventType = (typeof EVENT_TYPES)[number]
+
+/** 이 사이트의 대표 주소. 기록의 site 값이 없거나 이 값이면 소개 사이트 것이다. */
+export const SITE_ROOT = 'yeojoonsoo02.com'
+/**
+ * 기록 스크립트(/t.js)를 넣어도 되는 다른 도메인. `*.yeojoonsoo02.com` 서브도메인은 적지 않아도 받는다.
+ * 여기 없는 도메인에서 온 기록은 서버가 거절한다(www. 는 떼고 적는다).
+ */
+export const EXTRA_SITES: readonly string[] = []
+
+/**
+ * 요청을 보낸 페이지(Origin·Referer)가 어느 사이트인지. 받지 않는 곳이면 null.
+ * 이 서버 자신(운영·미리보기·로컬)은 대표 주소로, 서브도메인·목록의 도메인은 그 주소로 적는다.
+ */
+export function siteOf(source: string, selfHost: string | null, extra: readonly string[] = EXTRA_SITES): string | null {
+  let host: string
+  try {
+    host = new URL(source).hostname.toLowerCase().replace(/^www\./, '')
+  } catch {
+    return null
+  }
+  if (!host) return null
+  const self = (selfHost ?? '').toLowerCase().split(':')[0].replace(/^www\./, '')
+  if (host === SITE_ROOT || (self !== '' && host === self)) return SITE_ROOT
+  if (host.endsWith(`.${SITE_ROOT}`)) return host
+  return extra.includes(host) ? host : null
+}
 export type EventValue = string | number | boolean
 
 export interface CleanEvent {

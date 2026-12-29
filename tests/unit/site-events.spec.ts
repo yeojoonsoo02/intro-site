@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { sanitizeBatch, deviceFromUa, refSource, visitRef } from '@/lib/siteEvents';
+import { sanitizeBatch, deviceFromUa, refSource, visitRef, siteOf } from '@/lib/siteEvents';
 
 // 방문 기록(/api/track)이 받는 묶음을 걸러 내는 규칙. 공개된 쓰기 통로라 정해 둔 모양만 저장한다.
 
@@ -104,5 +104,42 @@ test.describe('채팅 요청에 실려 온 세션 번호', () => {
     expect(visitRef({ sid: 'a/b' })).toBeNull();
     expect(visitRef({ sid: { $gt: '' } })).toBeNull();
     expect(visitRef(null)).toBeNull();
+  });
+});
+
+// 다른 사이트(가게 마케팅·해외 기지 등)에 넣은 기록 스크립트도 같은 통로로 보낸다. 서버는 요청의 Origin 으로
+// 어느 사이트 것인지 정한다 — 브라우저가 적어 보낸 이름은 믿지 않는다.
+test.describe('어느 사이트에서 온 기록인지', () => {
+  test('이 사이트 자신(운영·www·미리보기·로컬)은 대표 주소로 적는다', () => {
+    expect(siteOf('https://yeojoonsoo02.com/about', 'yeojoonsoo02.com')).toBe('yeojoonsoo02.com');
+    expect(siteOf('https://www.yeojoonsoo02.com/', 'www.yeojoonsoo02.com')).toBe('yeojoonsoo02.com');
+    expect(siteOf('https://yeo-abc123.vercel.app/', 'yeo-abc123.vercel.app')).toBe('yeojoonsoo02.com');
+    expect(siteOf('http://127.0.0.1:3457/', '127.0.0.1:3457')).toBe('yeojoonsoo02.com');
+  });
+
+  test('서브도메인에 있는 다른 사이트는 그 주소로 적는다', () => {
+    expect(siteOf('https://gage.yeojoonsoo02.com/reports/3', 'yeojoonsoo02.com')).toBe('gage.yeojoonsoo02.com');
+    expect(siteOf('https://BASE.yeojoonsoo02.com', 'yeojoonsoo02.com')).toBe('base.yeojoonsoo02.com');
+  });
+
+  test('다른 도메인은 목록에 넣은 것만 받는다', () => {
+    expect(siteOf('https://shop.example.org/a', 'yeojoonsoo02.com', ['shop.example.org'])).toBe('shop.example.org');
+    expect(siteOf('https://www.example.org/', 'yeojoonsoo02.com', ['example.org'])).toBe('example.org');
+    expect(siteOf('https://example.org/', 'yeojoonsoo02.com', [])).toBeNull();
+  });
+
+  test('비슷하게 생긴 주소·주소가 아닌 값은 거절한다', () => {
+    expect(siteOf('https://yeojoonsoo02.com.evil.test/', 'yeojoonsoo02.com')).toBeNull();
+    expect(siteOf('https://evilyeojoonsoo02.com/', 'yeojoonsoo02.com')).toBeNull();
+    expect(siteOf('', 'yeojoonsoo02.com')).toBeNull();
+    expect(siteOf('not a url', 'yeojoonsoo02.com')).toBeNull();
+    expect(siteOf('https://evil.example/', null)).toBeNull();
+  });
+});
+
+test.describe('직접 남기는 기록(custom)', () => {
+  test('이름을 붙인 기록은 통과한다', () => {
+    const batch = sanitizeBatch({ ...ok, events: [{ ...ok.events[0], type: 'custom', p: { name: 'signup_done', plan: 'pro' } }] }, NOW);
+    expect(batch?.events[0]).toMatchObject({ type: 'custom', p: { name: 'signup_done', plan: 'pro' } });
   });
 });

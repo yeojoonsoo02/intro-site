@@ -31,6 +31,17 @@ interface QueuedEvent {
   p: Record<string, EventValue>
 }
 
+// 보낼 곳. 다른 사이트에 넣는 스크립트(embed/tracker.ts)는 스크립트를 받아 온 곳으로 바꾼다.
+let endpoint = '/api/track'
+// 다른 주소로 보낼 때는 text/plain 으로 보낸다 — 브라우저가 사전 확인(OPTIONS) 없이 바로 보낸다.
+let bodyType = 'application/json'
+
+/** 기록을 보낼 주소를 바꾼다(다른 사이트에서 쓸 때). 첫 기록 전에 부른다. */
+export function configureTrack(opts: { endpoint: string }): void {
+  endpoint = opts.endpoint
+  bodyType = new URL(endpoint, location.href).origin === location.origin ? 'application/json' : 'text/plain'
+}
+
 let session: SessionState | null = null
 let vid = ''
 let own = false
@@ -197,10 +208,10 @@ export function flush(leaving = false): void {
   for (let i = 0; i < pending.length; i += BATCH_SIZE) {
     const body = JSON.stringify({ sid: session.id, vid, own, events: pending.slice(i, i + BATCH_SIZE) })
     if (leaving && typeof navigator.sendBeacon === 'function') {
-      navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }))
+      navigator.sendBeacon(endpoint, new Blob([body], { type: bodyType }))
     } else {
       // 기록이 실패해도 화면에는 아무 일도 없어야 한다.
-      void fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => undefined)
+      void fetch(endpoint, { method: 'POST', headers: { 'Content-Type': bodyType }, body, keepalive: true, credentials: 'same-origin' }).catch(() => undefined)
     }
   }
 }

@@ -3,6 +3,7 @@
  *
  *   npm run stats                  # 지난 14일, 내 기기 빼고
  *   npm run stats -- --days 30     # 기간
+ *   npm run stats -- --site gage.yeojoonsoo02.com   # 다른 사이트(기록 스크립트 /t.js 를 넣은 곳)
  *   npm run stats -- --all         # 내 기기(?own=1 로 표시한 브라우저)도 포함
  *   npm run stats -- --no-html     # 터미널 요약만
  *
@@ -11,7 +12,8 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { adminDb, Timestamp } from '@/lib/firebaseAdmin'
-import { buildStats, type ChatLogRow, type SessionStat, type SiteStats, type StoredEvent } from '@/lib/siteStats'
+import { buildStats, eventsOfSite, siteTotals, type ChatLogRow, type SessionStat, type SiteStats, type StoredEvent } from '@/lib/siteStats'
+import { SITE_ROOT } from '@/lib/siteEvents'
 import type { EventType } from '@/lib/siteEvents'
 import ko from '@/locales/ko.json'
 
@@ -24,6 +26,14 @@ const option = (name: string, fallback: number): number => {
 }
 const DAYS = option('days', 14)
 const INCLUDE_OWN = flag('all')
+const textOption = (name: string): string | null => {
+  const i = args.indexOf(`--${name}`)
+  const v = i >= 0 ? args[i + 1] : undefined
+  return v && !v.startsWith('--') ? v.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '') : null
+}
+// 볼 사이트. 주지 않으면 소개 사이트.
+const SITE = textOption('site') ?? SITE_ROOT
+const IS_HOME = SITE === SITE_ROOT
 const OUT_DIR = 'site-stats'
 
 const millis = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : 0)
@@ -51,6 +61,7 @@ async function load(sinceMs: number): Promise<{ events: StoredEvent[]; chats: Ch
       p: (d.p ?? {}) as StoredEvent['p'],
       c: typeof d.c === 'string' ? d.c : '',
       d: typeof d.d === 'string' ? d.d : '',
+      ...(typeof d.site === 'string' && d.site ? { site: d.site } : {}),
     } satisfies StoredEvent
   })
   const chats = chatSnap.docs.map((doc) => {
@@ -120,6 +131,10 @@ function describe(e: StoredEvent): string {
       return p.ok ? `문의 보냄(${p.product}·${p.budget})` : `문의 실패(${p.status})`
     case 'js_error':
       return `화면 오류 — ${p.msg}`
+    case 'custom': {
+      const rest = Object.entries(p).filter(([k]) => k !== 'name').map(([k, v]) => `${k}=${v}`).join(' · ')
+      return `직접 남긴 기록 — ${p.name}${rest ? ` (${rest})` : ''}`
+    }
     default:
       return e.type
   }
@@ -129,7 +144,7 @@ function textSummary(s: SiteStats, unlinkedChats: number): string {
   const t = s.totals
   const c = s.chat
   const lines: string[] = []
-  lines.push(`방문 통계 — 지난 ${DAYS}일${INCLUDE_OWN ? '(내 기기 포함)' : '(내 기기 제외)'}`)
+  lines.push(`방문 통계 — ${SITE} · 지난 ${DAYS}일${INCLUDE_OWN ? '(내 기기 포함)' : '(내 기기 제외)'}`)
   lines.push('')
   lines.push(`방문자 ${t.visitors}명 · 방문 ${t.sessions}번 · 화면 ${t.pageviews}개 · 재방문 ${t.returningVisitors}명`)
   lines.push(`한 화면만 보고 나감 ${t.singlePageSessions}번(${pct(t.singlePageSessions, t.sessions)}) · 평균 ${dur(t.avgSessionMs)} 머묾`)
@@ -140,15 +155,22 @@ function textSummary(s: SiteStats, unlinkedChats: number): string {
   lines.push('화면별 (조회 · 들어옴 · 여기서 나감 · 평균 머문 시간 · 평균 깊이)')
   for (const p of s.pages.slice(0, 15)) lines.push(`  ${String(p.views).padStart(3)} · ${String(p.entries).padStart(2)} · ${String(p.exits).padStart(2)} · ${dur(p.avgMs).padStart(8)} · ${String(p.avgScroll).padStart(3)}%  ${p.path}`)
   lines.push('')
-  lines.push('채팅')
-  lines.push(`  방문 ${t.sessions} → 엶 ${c.opened}(${pct(c.opened, t.sessions)}) → 질문 보냄 ${c.sent}(${pct(c.sent, c.opened)}) → 두 번 이상 ${c.sentTwice}(${pct(c.sentTwice, c.sent)})`)
-  lines.push(`  초대 버튼 뜸 ${c.bannerShown} · 닫음 ${c.bannerDismissed} · 문의 폼 엶 ${c.inquiryOpened} · 문의 보냄 ${c.inquirySent}`)
-  lines.push(`  연 곳: ${Object.entries(c.openBySrc).map(([k, n]) => `${OPEN_NAME[k] ?? k} ${n}`).join(' · ') || '-'}`)
-  lines.push(`  연 화면: ${c.openByPath.map((x) => `${x.path} ${x.sessions}`).join(' · ') || '-'} · 들어와서 열기까지 중앙값 ${c.openAfterMedianMs === null ? '-' : dur(c.openAfterMedianMs)}`)
-  lines.push(`  질문 ${c.questions}개(추천 ${c.viaChip} · 직접 ${c.viaTyped}) · 답 중앙값 ${c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)} · 답 못 받음 ${c.errors} · AI 실패(대체 문장) ${c.modelFailures} · 한도 ${c.limitHit}`)
-  for (const chip of c.chips) lines.push(`    ${String(chip.count).padStart(3)}  "${chipName(chip.chip)}"`)
-  if (unlinkedChats) lines.push(`  방문 기록과 이어지지 않은 대화 ${unlinkedChats}건(기록을 끈 브라우저이거나 기록 기능 이전)`)
-  lines.push('')
+  if (IS_HOME) {
+    lines.push('채팅')
+    lines.push(`  방문 ${t.sessions} → 엶 ${c.opened}(${pct(c.opened, t.sessions)}) → 질문 보냄 ${c.sent}(${pct(c.sent, c.opened)}) → 두 번 이상 ${c.sentTwice}(${pct(c.sentTwice, c.sent)})`)
+    lines.push(`  초대 버튼 뜸 ${c.bannerShown} · 닫음 ${c.bannerDismissed} · 문의 폼 엶 ${c.inquiryOpened} · 문의 보냄 ${c.inquirySent}`)
+    lines.push(`  연 곳: ${Object.entries(c.openBySrc).map(([k, n]) => `${OPEN_NAME[k] ?? k} ${n}`).join(' · ') || '-'}`)
+    lines.push(`  연 화면: ${c.openByPath.map((x) => `${x.path} ${x.sessions}`).join(' · ') || '-'} · 들어와서 열기까지 중앙값 ${c.openAfterMedianMs === null ? '-' : dur(c.openAfterMedianMs)}`)
+    lines.push(`  질문 ${c.questions}개(추천 ${c.viaChip} · 직접 ${c.viaTyped}) · 답 중앙값 ${c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)} · 답 못 받음 ${c.errors} · AI 실패(대체 문장) ${c.modelFailures} · 한도 ${c.limitHit}`)
+    for (const chip of c.chips) lines.push(`    ${String(chip.count).padStart(3)}  "${chipName(chip.chip)}"`)
+    if (unlinkedChats) lines.push(`  방문 기록과 이어지지 않은 대화 ${unlinkedChats}건(기록을 끈 브라우저이거나 기록 기능 이전)`)
+    lines.push('')
+  }
+  if (s.customs.length) {
+    lines.push('직접 남긴 기록 (횟수 · 방문 수)')
+    for (const k of s.customs.slice(0, 15)) lines.push(`  ${String(k.count).padStart(3)} · ${String(k.sessions).padStart(2)}  ${k.name}`)
+    lines.push('')
+  }
   lines.push('많이 누른 것')
   for (const k of s.clicks.slice(0, 12)) lines.push(`  ${String(k.count).padStart(3)}  [${k.zone}] "${k.label}"${k.href ? ` → ${k.href}` : ''}`)
   return lines.join('\n')
@@ -200,6 +222,31 @@ function html(s: SiteStats, unlinked: ChatLogRow[], generatedAt: number): string
     ['문의 보냄', c.inquirySent],
   ]
   const max = Math.max(1, t.sessions)
+  // 채팅은 소개 사이트에만 있다.
+  const chatSection = IS_HOME
+    ? `<h2>채팅까지 가는 길</h2>
+${funnel.map(([name, n]) => `<div class="bar"><span>${name}</span><i style="width:${(n / max) * 100}%"></i><span>${n} <span class="dim">${pct(n, t.sessions)}</span></span></div>`).join('')}
+<div class="cols">
+<div><h3>어느 버튼으로 열었나</h3>${table(['버튼', '방문'], Object.entries(c.openBySrc).map(([k, n]) => [OPEN_NAME[k] ?? k, n]), [1])}</div>
+<div><h3>어느 화면에서 열었나</h3>${table(['화면', '방문'], c.openByPath.map((x) => [x.path, x.sessions]), [1])}</div>
+<div><h3>어느 추천 질문을 눌렀나</h3>${table(['질문', '횟수'], c.chips.map((x) => [chipName(x.chip), x.count]), [1])}</div>
+<div><h3>그 밖에</h3>${table(['항목', '값'], [
+    ['질문 수(추천 / 직접)', `${c.questions} (${c.viaChip} / ${c.viaTyped})`],
+    ['답 걸린 시간(중앙값)', c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)],
+    ['들어와서 채팅 열기까지(중앙값)', c.openAfterMedianMs === null ? '-' : dur(c.openAfterMedianMs)],
+    ['답 못 받음(오류·끊김)', c.errors],
+    ['AI 실패(대체 문장 나감)', c.modelFailures],
+    ['질문 횟수 다 씀', c.limitHit],
+    ['초대 버튼 뜸 / 닫음', `${c.bannerShown} / ${c.bannerDismissed}`],
+    ["'로그인하면 더 많이' 누름", c.loginClicks],
+  ], [1])}</div>
+</div>
+`
+    : ''
+  const customSection = s.customs.length
+    ? `<h2>직접 남긴 기록</h2>${table(['이름', '횟수', '방문'], s.customs.map((x) => [x.name, x.count, x.sessions]), [1, 2])}
+`
+    : ''
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>방문 통계</title>
 <style>
 :root{--ink:#1c1b1a;--muted:#6b6862;--rule:#dedbd4;--paper:#faf9f6;--accent:#b5402c}
@@ -217,33 +264,16 @@ details{border-bottom:1px solid var(--rule);padding:10px 0}summary{cursor:pointe
 .k-chat,.k-inquiry{color:var(--accent)}.k-page{color:var(--muted)}
 .chats{margin:8px 0 6px 18px;padding-left:12px;border-left:2px solid var(--accent)}.qa p{margin:2px 0}.q{font-weight:600}.a{color:var(--muted)}
 </style></head><body><main>
-<h1>방문 통계</h1>
+<h1>방문 통계 <span class="dim">${esc(SITE)}</span></h1>
 <p class="sub">지난 ${DAYS}일 · ${INCLUDE_OWN ? '내 기기 포함' : '내 기기 제외'} · ${kst(generatedAt)}에 만듦</p>
 <div class="big">
 <div><b>${t.visitors}</b><span>방문자</span></div><div><b>${t.sessions}</b><span>방문</span></div><div><b>${t.pageviews}</b><span>본 화면</span></div>
-<div><b>${pct(t.singlePageSessions, t.sessions)}</b><span>한 화면만 보고 나감</span></div><div><b>${dur(t.avgSessionMs)}</b><span>평균 머문 시간</span></div><div><b>${pct(c.opened, t.sessions)}</b><span>채팅을 연 방문</span></div>
+<div><b>${pct(t.singlePageSessions, t.sessions)}</b><span>한 화면만 보고 나감</span></div><div><b>${dur(t.avgSessionMs)}</b><span>평균 머문 시간</span></div>${IS_HOME ? `<div><b>${pct(c.opened, t.sessions)}</b><span>채팅을 연 방문</span></div>` : `<div><b>${t.returningVisitors}</b><span>재방문자</span></div>`}
 </div>
 
-<h2>채팅까지 가는 길</h2>
-${funnel.map(([name, n]) => `<div class="bar"><span>${name}</span><i style="width:${(n / max) * 100}%"></i><span>${n} <span class="dim">${pct(n, t.sessions)}</span></span></div>`).join('')}
-<div class="cols">
-<div><h3>어느 버튼으로 열었나</h3>${table(['버튼', '방문'], Object.entries(c.openBySrc).map(([k, n]) => [OPEN_NAME[k] ?? k, n]), [1])}</div>
-<div><h3>어느 화면에서 열었나</h3>${table(['화면', '방문'], c.openByPath.map((x) => [x.path, x.sessions]), [1])}</div>
-<div><h3>어느 추천 질문을 눌렀나</h3>${table(['질문', '횟수'], c.chips.map((x) => [chipName(x.chip), x.count]), [1])}</div>
-<div><h3>그 밖에</h3>${table(['항목', '값'], [
-    ['질문 수(추천 / 직접)', `${c.questions} (${c.viaChip} / ${c.viaTyped})`],
-    ['답 걸린 시간(중앙값)', c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)],
-    ['들어와서 채팅 열기까지(중앙값)', c.openAfterMedianMs === null ? '-' : dur(c.openAfterMedianMs)],
-    ['답 못 받음(오류·끊김)', c.errors],
-    ['AI 실패(대체 문장 나감)', c.modelFailures],
-    ['질문 횟수 다 씀', c.limitHit],
-    ['초대 버튼 뜸 / 닫음', `${c.bannerShown} / ${c.bannerDismissed}`],
-    ["'로그인하면 더 많이' 누름", c.loginClicks],
-  ], [1])}</div>
-</div>
-
+${chatSection}${customSection}
 <h2>날짜별</h2>
-${table(['날짜', '방문자', '방문', '화면', '채팅 엶', '질문'], s.daily.map((d) => [d.date, d.visitors, d.sessions, d.pageviews, d.chatOpens, d.questions]), [1, 2, 3, 4, 5])}
+${IS_HOME ? table(['날짜', '방문자', '방문', '화면', '채팅 엶', '질문'], s.daily.map((d) => [d.date, d.visitors, d.sessions, d.pageviews, d.chatOpens, d.questions]), [1, 2, 3, 4, 5]) : table(['날짜', '방문자', '방문', '화면'], s.daily.map((d) => [d.date, d.visitors, d.sessions, d.pageviews]), [1, 2, 3])}
 
 <h2>어디서, 무엇으로 왔나</h2>
 <div class="cols">
@@ -272,14 +302,23 @@ ${unlinked.length ? `<h2>방문 기록과 이어지지 않은 대화 <span class
 async function main(): Promise<void> {
   const now = Date.now()
   const { events, chats } = await load(now - DAYS * 24 * 3600_000)
-  const stats = buildStats(events, chats, { includeOwn: INCLUDE_OWN })
+  // 채팅 로그는 소개 사이트 것뿐이다.
+  const stats = buildStats(eventsOfSite(events, SITE), IS_HOME ? chats : [], { includeOwn: INCLUDE_OWN })
   const known = new Set(events.map((e) => e.sid))
-  const unlinked = chats.filter((c) => !c.sid || !known.has(c.sid))
+  const unlinked = IS_HOME ? chats.filter((c) => !c.sid || !known.has(c.sid)) : []
+
+  // 기록이 들어오는 사이트가 여럿이면 한눈에 — 다른 사이트는 --site 로 본다.
+  const sites = siteTotals(events, { includeOwn: INCLUDE_OWN })
+  if (sites.length > 1 || (sites.length === 1 && sites[0].site !== SITE)) {
+    console.log('기록이 들어온 사이트 (방문자 · 방문 · 화면)')
+    for (const x of sites) console.log(`  ${String(x.visitors).padStart(4)} · ${String(x.sessions).padStart(4)} · ${String(x.pageviews).padStart(5)}  ${x.site}${x.site === SITE ? '  ← 아래' : ''}`)
+    console.log('')
+  }
 
   console.log(textSummary(stats, unlinked.length))
   if (!flag('no-html')) {
     mkdirSync(OUT_DIR, { recursive: true })
-    const file = `${OUT_DIR}/report.html`
+    const file = IS_HOME ? `${OUT_DIR}/report.html` : `${OUT_DIR}/report-${SITE.replace(/[^a-z0-9.-]/g, '_')}.html`
     writeFileSync(file, html(stats, unlinked, now))
     console.log(`\n자세한 판: ${process.cwd()}/${file}`)
   }

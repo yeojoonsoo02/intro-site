@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { buildStats, type StoredEvent, type ChatLogRow } from '@/lib/siteStats';
+import { buildStats, siteTotals, eventsOfSite, type StoredEvent, type ChatLogRow } from '@/lib/siteStats';
 
 // 쌓인 방문 기록 → 통계. 세션 둘(방문자 A: 홈→포트폴리오→채팅, 방문자 B: 홈만 보고 나감)과 내 기기 한 번.
 
@@ -122,5 +122,49 @@ test.describe('방문 통계', () => {
     expect(empty.chat.openAfterMedianMs).toBeNull();
     expect(empty.chat.openByPath).toEqual([]);
     expect(empty.sessions).toEqual([]);
+  });
+});
+
+test.describe('여러 사이트의 기록', () => {
+  const at = (site: string | undefined, e: StoredEvent): StoredEvent => (site ? { ...e, site } : e);
+  const mixed: StoredEvent[] = [
+    // 소개 사이트: 사이트 이름이 붙기 전의 옛 기록(이름 없음)과 새 기록
+    at(undefined, ev('sessionold01', 'visitorold01', 'session_start', '/', 0, 1, { refKind: 'direct', refHost: '' })),
+    at(undefined, ev('sessionold01', 'visitorold01', 'pageview', '/', 0, 1)),
+    at('yeojoonsoo02.com', ev('sessionnew01', 'visitornew01', 'pageview', '/about', 10, 1)),
+    // 가게 마케팅 사이트: 방문자 한 명이 두 번, 내 기기 한 번
+    at('gage.yeojoonsoo02.com', ev('sessiongage1', 'visitorgage1', 'pageview', '/', 20, 1)),
+    at('gage.yeojoonsoo02.com', ev('sessiongage1', 'visitorgage1', 'pageview', '/reports', 25, 2)),
+    at('gage.yeojoonsoo02.com', ev('sessiongage1', 'visitorgage1', 'custom', '/reports', 26, 2, { name: 'report_made' })),
+    at('gage.yeojoonsoo02.com', ev('sessiongage2', 'visitorgage1', 'pageview', '/', 4000, 1)),
+    at('gage.yeojoonsoo02.com', ev('sessiongage2', 'visitorgage1', 'custom', '/', 4001, 1, { name: 'report_made' })),
+    at('gage.yeojoonsoo02.com', ev('sessiongage2', 'visitorgage1', 'custom', '/', 4002, 1, { name: 'reply_copied' })),
+    at('gage.yeojoonsoo02.com', ev('sessiongage9', 'visitormine9', 'pageview', '/', 30, 1, {}, true)),
+  ];
+
+  test('사이트별 방문자·방문·화면 수를 센다 — 이름 없는 옛 기록은 소개 사이트 것', () => {
+    expect(siteTotals(mixed)).toEqual([
+      { site: 'gage.yeojoonsoo02.com', visitors: 1, sessions: 2, pageviews: 3 },
+      { site: 'yeojoonsoo02.com', visitors: 2, sessions: 2, pageviews: 2 },
+    ]);
+  });
+
+  test('내 기기를 포함해 셀 수도 있다', () => {
+    expect(siteTotals(mixed, { includeOwn: true })[0]).toEqual({ site: 'gage.yeojoonsoo02.com', visitors: 2, sessions: 3, pageviews: 4 });
+  });
+
+  test('한 사이트의 기록만 골라 낸다', () => {
+    expect(eventsOfSite(mixed, 'gage.yeojoonsoo02.com')).toHaveLength(7);
+    expect(eventsOfSite(mixed, 'yeojoonsoo02.com')).toHaveLength(3);
+    expect(eventsOfSite(mixed, 'nowhere.example')).toHaveLength(0);
+  });
+
+  test('직접 남긴 기록을 이름별로 모은다', () => {
+    const gage = buildStats(eventsOfSite(mixed, 'gage.yeojoonsoo02.com'), []);
+    expect(gage.customs).toEqual([
+      { name: 'report_made', count: 2, sessions: 2 },
+      { name: 'reply_copied', count: 1, sessions: 1 },
+    ]);
+    expect(buildStats([], []).customs).toEqual([]);
   });
 });

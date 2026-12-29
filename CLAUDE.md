@@ -95,8 +95,13 @@ React는 아직 **18.3.1**이다(Next 16 + React 18 조합). 19 전용 API를 �
 - **내 기기 빼기: 그 브라우저에서 `/?own=1`을 한 번 연다**(`/?own=0`으로 지움). 기록은 남되 `own: true`가 붙어 통계 기본값에서 빠진다. 카톡·인스타 인앱 브라우저는 저장소가 따로라 각각 한 번씩.
 - 머문 시간은 떠나는 순간뿐 아니라 머무는 중간(2·5·10·20·30초…)에도 남긴다. 떠날 때 보내는 전송(beacon)을 브라우저가 버릴 수 있어서다 — 자동화 브라우저에서 다른 주소로 넘어갈 때 실제로 빠졌다. 통계는 같은 화면의 가장 큰 값을 쓴다. 중간 기록을 "중복"이라고 지우지 말 것. 중간값은 2초를 기다리지 않고 바로 보내고, 스크롤이 멈추면(1.2초) 내려간 깊이도 따로 남긴다. **2초 안에 나간 방문은 떠날 때 전송 하나에만 기대므로 빠질 수 있다**(2026-12-29 시험: 크롬은 같은 사이트 이동·새로고침·탭 닫기 때 도착, 바깥 사이트로 넘어갈 때와 사파리 계열 엔진은 도착하지 않음).
 - 모델 호출이 실패해 대체 문장이 나간 대화는 `chat_logs`에 `failed: true`로 남는다(화면에는 답이 온 것으로 보여 방문 기록만으로는 모른다). 통계의 'AI 실패(대체 문장)'가 이 숫자다.
-- 비용 막기: IP당 시간당 묶음 300개 + 사이트 전체 하루 3,000개(`api/track/route.ts`). 문서에 `expireAt`(1년 뒤)이 들어간다 — `site_events` 컬렉션에 TTL 정책을 켜야 지워진다(콘솔에서 한 번).
-- 시험: `tests/unit/site-events.spec.ts`·`site-stats.spec.ts`, `tests/e2e/tracking.spec.ts`(가짜 `/api/track`), `tests/api/track.spec.ts`(거절만 — 저장되는 요청은 보내지 않는다). e2e는 `sendBeacon`을 막아 둔다 — 화면이 닫힐 때의 beacon은 가짜 응답(`page.route`)을 거치지 않고 실제 서버로 가서 시험 기록이 운영 통계에 섞였었다.
+- **다른 사이트도 같은 통로로 기록한다**(2026-12-29). 그 사이트의 모든 페이지에 `<script defer src="https://yeojoonsoo02.com/t.js"></script>` 한 줄을 넣으면 본 화면·머문 시간·스크롤·누른 것·화면 오류가 기록되고, 주소만 바뀌는 화면 이동(pushState)도 센다. 사이트가 따로 남기고 싶은 일은 `window.visit?.('이름', { 값 })`(기록 종류 `custom`).
+  - 어느 사이트 것인지는 서버가 요청의 Origin 으로 정해 `site` 필드에 적는다(`lib/siteEvents.ts`의 `siteOf`). **`*.yeojoonsoo02.com` 서브도메인은 그냥 받고, 다른 도메인은 `EXTRA_SITES`에 넣어야 받는다**(없으면 403). `site`가 없는 옛 기록은 소개 사이트 것이다.
+  - 보기: `npm run stats -- --site gage.yeojoonsoo02.com`(보고서는 `site-stats/report-<사이트>.html`). 기본 출력 맨 위에 기록이 들어온 사이트 목록이 나온다.
+  - `public/t.js`는 `src/embed/tracker.ts`를 묶어 **커밋해 두는 파일**이다. `lib/track.ts`·`lib/pageWatch.ts`·`lib/siteEvents.ts`·`embed/tracker.ts`를 고치면 `npm run embed:build`로 다시 묶어 같이 커밋한다(안 하면 `tests/unit/embed-build.spec.ts`가 실패한다). 화면을 재는 코드는 `lib/pageWatch.ts` 하나이고 이 사이트의 `SiteTracker`와 `t.js`가 같이 쓴다.
+  - 다른 주소로 보낼 때는 `text/plain`으로 보낸다(사전 확인 OPTIONS 없이 가게). 내 기기 표시(`?own=1`)·방문자 번호는 사이트마다 따로다(브라우저 저장소가 주소별이라). 그 사이트가 스크립트·연결 출처를 제한(CSP)하면 `script-src`·`connect-src`에 `https://yeojoonsoo02.com`을 넣어야 한다.
+- 비용 막기: IP당 시간당 묶음 300개 + 사이트마다 하루 3,000개(`api/track/route.ts`). 문서에 `expireAt`(1년 뒤)이 들어간다 — `site_events` 컬렉션에 TTL 정책을 켜야 지워진다(콘솔에서 한 번).
+- 시험: `tests/unit/site-events.spec.ts`·`site-stats.spec.ts`, `tests/e2e/tracking.spec.ts`(가짜 `/api/track`), `tests/api/track.spec.ts`(거절만 — 저장되는 요청은 보내지 않는다). `tests/e2e/embed.spec.ts`(다른 주소의 페이지가 `/t.js`를 불러 쓰는 상황). e2e는 `sendBeacon`을 막아 둔다 — 화면이 닫힐 때의 beacon은 가짜 응답(`page.route`)을 거치지 않고 실제 서버로 가서 시험 기록이 운영 통계에 섞였었다.
 
 ## 5. 시크릿
 
