@@ -26,6 +26,11 @@ async function capture(page: Page, opts: { asHuman?: boolean } = {}): Promise<{ 
       Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
     });
   }
+  // 화면이 닫힐 때 나가는 전송(beacon)은 아래 가짜 응답을 거치지 않고 실제 서버로 간다(2026-12-29 실제로
+  // 미리보기 시험 기록이 운영 통계에 섞였다). 시험에서는 beacon 을 보내지 않는다 — 중간 전송(fetch)만 본다.
+  await page.addInitScript(() => {
+    Navigator.prototype.sendBeacon = () => true;
+  });
   await page.route('**/api/track', async (route) => {
     batches.push(route.request().postDataJSON() as Sent);
     await route.fulfill({ status: 204 });
