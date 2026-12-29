@@ -110,6 +110,62 @@ test.describe('방문 기록 보내기', () => {
     expect(events.filter((e) => e.type === 'session_start')).toHaveLength(1);
   });
 
+  test('머무는 동안에도 본 시간을 보낸다 — 떠나는 순간의 전송이 버려져도 남게', async ({ page }) => {
+    const sent = await capture(page);
+    await page.goto('/about');
+
+    // 아무것도 누르지 않고 기다리기만 한다.
+    await expect
+      .poll(() => sent.events().filter((e) => e.type === 'page_leave').map((e) => Number(e.p.ms)), { timeout: 4_000 })
+      .toEqual(expect.arrayContaining([expect.any(Number)]));
+    const first = sent.events().find((e) => e.type === 'page_leave');
+    expect(Number(first?.p.ms)).toBeGreaterThanOrEqual(1900);
+  });
+
+  test('끝까지 내리면 떠나지 않아도 내려간 깊이를 보낸다', async ({ page }) => {
+    const sent = await capture(page);
+    await page.goto('/portfolio');
+    await expect.poll(() => types(sent.events()), { timeout: 10_000 }).toContain('pageview');
+
+    // 5초 중간값이 지나간 뒤에 내린다 — 다음 중간값(10초)을 기다리지 않고 내린 직후에 와야 한다.
+    await page.waitForTimeout(5600);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+    await expect
+      .poll(() => Math.max(0, ...sent.events().filter((e) => e.type === 'page_leave').map((e) => Number(e.p.scroll))), { timeout: 3_500 })
+      .toBe(100);
+  });
+
+  test('같은 브라우저로 새 탭에서 다시 오면 재방문으로 적는다', async ({ page, context }) => {
+    const first = await capture(page);
+    await page.goto('/');
+    await expect.poll(() => types(first.events()), { timeout: 10_000 }).toContain('session_start');
+    await page.close();
+
+    const tab = await context.newPage();
+    const second = await capture(tab);
+    await tab.goto('/about');
+
+    await expect.poll(() => types(second.events()), { timeout: 10_000 }).toContain('session_start');
+    const start = second.events().find((e) => e.type === 'session_start');
+    expect(start?.p).toMatchObject({ returning: true, visitN: 2 });
+    expect(second.batches[0].vid).toBe(first.batches[0].vid);
+    expect(second.batches[0].sid).not.toBe(first.batches[0].sid);
+  });
+
+  test('누른 것의 이름은 줄마다 띄어 읽히게 남긴다', async ({ page }) => {
+    const sent = await capture(page);
+    await page.goto('/portfolio');
+    await expect.poll(() => types(sent.events()), { timeout: 10_000 }).toContain('pageview');
+
+    const link = page.getByRole('link', { name: /자세히 보기/ }).first();
+    const shown = (await link.innerText()).replace(/\s+/g, ' ').trim().slice(0, 40);
+    await link.click();
+
+    await expect.poll(() => types(sent.events()), { timeout: 10_000 }).toContain('click');
+    expect(sent.events().find((e) => e.type === 'click')?.p.label).toBe(shown);
+  });
+
   test('추적 거부 신호(GPC)를 켠 브라우저는 아무것도 보내지 않는다', async ({ page }) => {
     const sent = await capture(page);
     await page.addInitScript(() => {

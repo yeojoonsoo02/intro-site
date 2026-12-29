@@ -61,6 +61,7 @@ async function load(sinceMs: number): Promise<{ events: StoredEvent[]; chats: Ch
       q: String(d.question ?? ''),
       a: String(d.answer ?? ''),
       unanswered: d.unanswered === true,
+      failed: d.failed === true,
     } satisfies ChatLogRow
   })
   return { events, chats }
@@ -71,6 +72,7 @@ async function load(sinceMs: number): Promise<{ events: StoredEvent[]; chats: Ch
 const kst = (ms: number): string => new Date(ms + 9 * 3600_000).toISOString().slice(5, 16).replace('T', ' ')
 const clock = (ms: number): string => new Date(ms + 9 * 3600_000).toISOString().slice(11, 19)
 const dur = (ms: number): string => {
+  if (ms > 0 && ms < 10_000) return `${(ms / 1000).toFixed(1)}초`
   const s = Math.round(ms / 1000)
   return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`
 }
@@ -142,7 +144,8 @@ function textSummary(s: SiteStats, unlinkedChats: number): string {
   lines.push(`  방문 ${t.sessions} → 엶 ${c.opened}(${pct(c.opened, t.sessions)}) → 질문 보냄 ${c.sent}(${pct(c.sent, c.opened)}) → 두 번 이상 ${c.sentTwice}(${pct(c.sentTwice, c.sent)})`)
   lines.push(`  초대 버튼 뜸 ${c.bannerShown} · 닫음 ${c.bannerDismissed} · 문의 폼 엶 ${c.inquiryOpened} · 문의 보냄 ${c.inquirySent}`)
   lines.push(`  연 곳: ${Object.entries(c.openBySrc).map(([k, n]) => `${OPEN_NAME[k] ?? k} ${n}`).join(' · ') || '-'}`)
-  lines.push(`  질문 ${c.questions}개(추천 ${c.viaChip} · 직접 ${c.viaTyped}) · 답 중앙값 ${c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)} · 실패 ${c.errors} · 한도 ${c.limitHit}`)
+  lines.push(`  연 화면: ${c.openByPath.map((x) => `${x.path} ${x.sessions}`).join(' · ') || '-'} · 들어와서 열기까지 중앙값 ${c.openAfterMedianMs === null ? '-' : dur(c.openAfterMedianMs)}`)
+  lines.push(`  질문 ${c.questions}개(추천 ${c.viaChip} · 직접 ${c.viaTyped}) · 답 중앙값 ${c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)} · 답 못 받음 ${c.errors} · AI 실패(대체 문장) ${c.modelFailures} · 한도 ${c.limitHit}`)
   for (const chip of c.chips) lines.push(`    ${String(chip.count).padStart(3)}  "${chipName(chip.chip)}"`)
   if (unlinkedChats) lines.push(`  방문 기록과 이어지지 않은 대화 ${unlinkedChats}건(기록을 끈 브라우저이거나 기록 기능 이전)`)
   lines.push('')
@@ -175,7 +178,7 @@ function sessionBlock(s: SessionStat): string {
     .map((e) => `<li><time>${clock(e.t)}</time><span class="k k-${e.type.split('_')[0]}">${esc(describe(e))}</span></li>`)
     .join('')
   const chats = s.chats
-    .map((c) => `<div class="qa"><p class="q">${esc(c.q)}</p><p class="a">${esc(c.a)}${c.unanswered ? ' <em>못 답함</em>' : ''}</p></div>`)
+    .map((c) => `<div class="qa"><p class="q">${esc(c.q)}</p><p class="a">${esc(c.a)}${c.unanswered ? ' <em>못 답함</em>' : ''}${c.failed ? ' <em>AI 실패(대체 문장)</em>' : ''}</p></div>`)
     .join('')
   return `<details${s.chats.length || s.pages.length > 1 ? ' open' : ''}>
 <summary><b>${kst(s.startedAt)}</b> ${esc(sourceName(s.source))} · ${esc(s.device || '기기 모름')} · ${esc(s.country || '-')} · ${esc(s.lang)} · ${s.returning ? '재방문' : '첫 방문'}${s.own ? ' · <em>내 기기</em>' : ''} — 화면 ${s.pages.length}개, ${dur(s.durationMs)}${s.chats.length ? `, 질문 ${s.chats.length}개` : ''}</summary>
@@ -225,11 +228,14 @@ details{border-bottom:1px solid var(--rule);padding:10px 0}summary{cursor:pointe
 ${funnel.map(([name, n]) => `<div class="bar"><span>${name}</span><i style="width:${(n / max) * 100}%"></i><span>${n} <span class="dim">${pct(n, t.sessions)}</span></span></div>`).join('')}
 <div class="cols">
 <div><h3>어느 버튼으로 열었나</h3>${table(['버튼', '방문'], Object.entries(c.openBySrc).map(([k, n]) => [OPEN_NAME[k] ?? k, n]), [1])}</div>
+<div><h3>어느 화면에서 열었나</h3>${table(['화면', '방문'], c.openByPath.map((x) => [x.path, x.sessions]), [1])}</div>
 <div><h3>어느 추천 질문을 눌렀나</h3>${table(['질문', '횟수'], c.chips.map((x) => [chipName(x.chip), x.count]), [1])}</div>
 <div><h3>그 밖에</h3>${table(['항목', '값'], [
     ['질문 수(추천 / 직접)', `${c.questions} (${c.viaChip} / ${c.viaTyped})`],
     ['답 걸린 시간(중앙값)', c.replyMedianMs === null ? '-' : dur(c.replyMedianMs)],
-    ['답 실패', c.errors],
+    ['들어와서 채팅 열기까지(중앙값)', c.openAfterMedianMs === null ? '-' : dur(c.openAfterMedianMs)],
+    ['답 못 받음(오류·끊김)', c.errors],
+    ['AI 실패(대체 문장 나감)', c.modelFailures],
     ['질문 횟수 다 씀', c.limitHit],
     ['초대 버튼 뜸 / 닫음', `${c.bannerShown} / ${c.bannerDismissed}`],
     ["'로그인하면 더 많이' 누름", c.loginClicks],

@@ -29,10 +29,11 @@ export function fireSideEffects(
   after(async () => {
     const answer = await reply
     // 지어내지 않고 "모른다"고 답한 질문 = 채워 넣어야 할 지식. 표시해서 수집으로 넘긴다.
-    const unanswered = !(await failed) && isUnanswered(answer)
+    const didFail = await failed
+    const unanswered = !didFail && isUnanswered(answer)
 
     await Promise.all([
-      saveChatLog(message, answer, userInfo ?? undefined, unanswered, visit).catch((err) =>
+      saveChatLog(message, answer, userInfo ?? undefined, unanswered, visit, didFail).catch((err) =>
         logSideEffect('ChatLog', err),
       ),
       sendQuestionAnswer(

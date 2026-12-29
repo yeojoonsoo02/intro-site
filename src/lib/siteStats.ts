@@ -21,6 +21,8 @@ export interface ChatLogRow {
   q: string
   a: string
   unanswered?: boolean
+  /** 모델 호출이 실패해 대체 문장이 나간 대화 */
+  failed?: boolean
 }
 
 export interface PageStat {
@@ -64,6 +66,10 @@ export interface ChatStat {
   /** 채팅을 연 세션 */
   opened: number
   openBySrc: Record<string, number>
+  /** 어느 화면에서 열었나 */
+  openByPath: Array<{ path: string; sessions: number }>
+  /** 들어온 지 얼마 만에 처음 열었나(중앙값) */
+  openAfterMedianMs: number | null
   /** 질문을 한 번이라도 보낸 세션 */
   sent: number
   /** 두 번 이상 보낸 세션 */
@@ -73,7 +79,10 @@ export interface ChatStat {
   viaTyped: number
   chips: Array<{ chip: string; count: number }>
   replyMedianMs: number | null
+  /** 화면에서 답을 못 받은 횟수(서버 오류·끊김) */
   errors: number
+  /** 답은 갔지만 모델이 실패해 대체 문장이 나간 횟수(채팅 로그 기준) */
+  modelFailures: number
   limitHit: number
   loginClicks: number
   inquiryOpened: number
@@ -222,11 +231,15 @@ export function buildStats(all: StoredEvent[], chats: ChatLogRow[], opts: { incl
   const sends = events.filter((e) => e.type === 'chat_send')
   const replies = events.filter((e) => e.type === 'chat_reply')
   const openBySrc: Record<string, number> = {}
+  const openPaths: string[] = []
+  const openAfter: number[] = []
   for (const s of sessions) {
     const open = s.events.find((e) => e.type === 'chat_open')
     if (!open) continue
     const src = str(open.p.src) || 'unknown'
     openBySrc[src] = (openBySrc[src] ?? 0) + 1
+    openPaths.push(open.path)
+    openAfter.push(open.t - s.startedAt)
   }
   const chipMap = new Map<string, number>()
   for (const e of sends) {
@@ -240,6 +253,8 @@ export function buildStats(all: StoredEvent[], chats: ChatLogRow[], opts: { incl
     bannerDismissed: countOf('chat_banner_dismiss'),
     opened: countOf('chat_open'),
     openBySrc,
+    openByPath: tally(openPaths).map((x) => ({ path: x.key, sessions: x.sessions })),
+    openAfterMedianMs: median(openAfter),
     sent: sessions.filter((s) => sendsBySid(s) >= 1).length,
     sentTwice: sessions.filter((s) => sendsBySid(s) >= 2).length,
     questions: sends.length,
@@ -248,6 +263,7 @@ export function buildStats(all: StoredEvent[], chats: ChatLogRow[], opts: { incl
     chips: [...chipMap].map(([chip, count]) => ({ chip, count })).sort((a, b) => b.count - a.count),
     replyMedianMs: median(replies.filter((e) => e.p.ok === true).map((e) => num(e.p.ms))),
     errors: replies.filter((e) => e.p.ok !== true).length,
+    modelFailures: sessions.reduce((n, s) => n + s.chats.filter((c) => c.failed).length, 0),
     limitHit: countOf('chat_limit'),
     loginClicks: countOf('chat_login_click'),
     inquiryOpened: countOf('inquiry_open'),

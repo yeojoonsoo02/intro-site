@@ -11,6 +11,10 @@ const MAX_ERRORS_PER_PAGE = 3
 // 화면에 머무는 동안 중간값을 남기는 시점(초). 떠나는 순간의 전송은 브라우저가 버릴 수 있어서(다른 주소로 넘어갈 때 등)
 // 그것만 믿으면 머문 시간이 통째로 빠진다. 통계는 같은 화면의 가장 큰 값을 쓴다.
 const CHECKPOINTS_SEC = [2, 5, 10, 20, 30, 60, 120, 180, 300, 600]
+// 스크롤이 멈추고 이만큼 지나면 내려간 깊이를 남긴다(끝까지 내리고 바로 나가는 방문).
+const SCROLL_SETTLE_MS = 1200
+// 누를 때마다 본 시간을 같이 남기되, 연달아 누르면 한 번만.
+const CLICK_REPORT_GAP_MS = 1000
 
 /** 지금까지 화면 아래쪽이 문서의 몇 %까지 내려갔는지. 스크롤이 없는 짧은 화면은 100. */
 function seenDepth(): number {
@@ -62,11 +66,15 @@ function pause(state: PageState): void {
   state.since = 0
 }
 
-/** 지금까지 본 시간·깊이를 남긴다('화면 떠남' 기록이지만 머무는 중간에도 남긴다). 여러 번 불려도 된다. */
-function report(state: PageState): void {
+/**
+ * 지금까지 본 시간·깊이를 남긴다('화면 떠남' 기록이지만 머무는 중간에도 남긴다). 여러 번 불려도 된다.
+ * minGapMs 를 주면 깊이가 그대로이고 지난번에 남긴 뒤 그만큼 지나지 않았을 때는 건너뛴다.
+ */
+function report(state: PageState, minGapMs = 0): void {
   if (!state.path) return
   const ms = state.visibleMs + (state.since > 0 ? Date.now() - state.since : 0)
   if (ms === state.sentMs && state.depth === state.sentDepth) return
+  if (state.depth === state.sentDepth && ms - state.sentMs < minGapMs) return
   state.sentMs = ms
   state.sentDepth = state.depth
   trackFor({ path: state.path, pv: state.pv }, 'page_leave', { ms, scroll: state.depth })
@@ -95,7 +103,10 @@ export default function SiteTracker(): null {
     })
     const timers = CHECKPOINTS_SEC.map((sec) =>
       window.setTimeout(() => {
-        if (document.visibilityState === 'visible') report(state)
+        if (document.visibilityState !== 'visible') return
+        report(state)
+        // 기다리지 않고 바로 보낸다 — 이 값이 '떠나는 순간의 전송이 버려졌을 때' 남는 마지막 값이다.
+        flush()
       }, sec * 1000),
     )
 
@@ -110,8 +121,13 @@ export default function SiteTracker(): null {
   useEffect(() => {
     const state = page.current
 
+    let settle = 0
     const onScroll = (): void => {
       state.depth = Math.max(state.depth, seenDepth())
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => {
+        if (state.depth > state.sentDepth) report(state)
+      }, SCROLL_SETTLE_MS)
     }
 
     // 탭을 가리거나 닫을 때 그때까지의 값을 남기고 바로 보낸다. 다시 돌아오면 이어서 잰다.
@@ -135,8 +151,9 @@ export default function SiteTracker(): null {
       const el = target?.closest<HTMLElement>('a, button, [role="button"], summary, [data-track]')
       if (!el) return
       // 누른 시점까지 본 시간·깊이도 같이 남긴다.
-      report(state)
-      const label = (el.dataset.track || el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40)
+      report(state, CLICK_REPORT_GAP_MS)
+      // innerText 는 줄이 바뀌는 곳을 띄어 준다(textContent 는 제목과 설명이 붙어 나온다).
+      const label = (el.dataset.track || el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40)
       const tag = el.tagName.toLowerCase()
       const link = el instanceof HTMLAnchorElement ? hrefOf(el) : null
       track('click', {
@@ -161,6 +178,7 @@ export default function SiteTracker(): null {
     document.addEventListener('click', onClick, true)
     window.addEventListener('error', onError)
     return () => {
+      window.clearTimeout(settle)
       window.removeEventListener('scroll', onScroll)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', onPageHide)

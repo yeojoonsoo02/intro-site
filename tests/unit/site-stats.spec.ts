@@ -88,6 +88,17 @@ test.describe('방문 통계', () => {
     expect(s.chat.chips).toEqual([{ chip: 'suggestQ4', count: 1 }]);
   });
 
+  test('채팅을 어느 화면에서, 들어온 지 얼마 만에 열었는지 본다', () => {
+    expect(s.chat.openByPath).toEqual([{ path: '/portfolio', sessions: 1 }]);
+    expect(s.chat.openAfterMedianMs).toBe(32_000);
+  });
+
+  test('모델이 답하지 못해 대체 문장이 나간 대화를 센다', () => {
+    const failed = buildStats(events, [...chats, { sid: 'sessionaaaa1', at: T0 + 56_000, q: '하나 더', a: '대답하기 어렵네', failed: true }]);
+    expect(failed.chat.modelFailures).toBe(1);
+    expect(s.chat.modelFailures).toBe(0);
+  });
+
   test('누른 것을 이름별로 모은다', () => {
     expect(s.clicks[0]).toMatchObject({ label: '포트폴리오', zone: 'menu', href: '/portfolio', count: 1 });
   });
@@ -108,6 +119,8 @@ test.describe('방문 통계', () => {
     const empty = buildStats([], []);
     expect(empty.totals).toMatchObject({ sessions: 0, visitors: 0, pageviews: 0 });
     expect(empty.chat.replyMedianMs).toBeNull();
+    expect(empty.chat.openAfterMedianMs).toBeNull();
+    expect(empty.chat.openByPath).toEqual([]);
     expect(empty.sessions).toEqual([]);
   });
 });
