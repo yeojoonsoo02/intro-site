@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { isLang } from '@/lib/site'
+import { track } from '@/lib/track'
 
 interface ChatInviteBannerProps {
   hidden: boolean
@@ -55,14 +56,23 @@ export default function ChatInviteBanner({
     }
   }, [visible, pathname])
 
-  if (!visible || hidden || hasInlineChatCta(pathname)) return null
+  const shown = visible && !hidden && !hasInlineChatCta(pathname)
+  // 초대 버튼이 실제로 화면에 뜬 순간을 남긴다 — 버튼을 본 사람 중 몇이 눌렀는지 보려고.
+  useEffect(() => {
+    if (shown) track('chat_banner_show')
+  }, [shown])
+
+  if (!shown) return null
 
   const handleOpen = (): void => {
     setVisible(false)
     onOpen()
   }
 
-  const handleClose = (): void => setVisible(false)
+  const handleClose = (): void => {
+    track('chat_banner_dismiss')
+    setVisible(false)
+  }
 
   return (
     // 화면 중앙이 아니라 우측 하단 코너에 둔다 — 본문·푸터 링크와 겹치지 않는 자리.

@@ -63,7 +63,7 @@ export default async function AboutContent({
           style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--rule)' }}
         />
         <div className="col-span-2 pt-1">
-          <ChatCtaButton label={t('chatInvite')} variant="ghost" />
+          <ChatCtaButton label={t('chatInvite')} variant="ghost" source="about_cta" />
         </div>
       </header>
 

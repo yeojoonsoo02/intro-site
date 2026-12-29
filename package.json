@@ -15,7 +15,8 @@
     "profile:sync": "node --env-file=.env.local scripts/export-profile.mjs",
     "now:update": "node --env-file=.env.local scripts/now-update.mjs",
     "persona:eval": "tsx --env-file=.env.local scripts/persona-eval.ts",
-    "check:preview": "scripts/preview-check.sh"
+    "check:preview": "scripts/preview-check.sh",
+    "stats": "tsx --env-file=.env.local scripts/site-stats.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.121.0",

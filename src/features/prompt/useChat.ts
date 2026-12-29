@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/lib/AuthProvider'
 import { splitInquiryMarker } from './inquiryMarker'
+import { track, trackingSession } from '@/lib/track'
 
 export interface ChatMessage {
   id: string
@@ -21,7 +22,8 @@ export interface UseChatReturn {
   streaming: boolean
   remaining: number | null
   limitExhausted: boolean
-  send: (text: string) => Promise<void>
+  /** chip 은 추천 질문을 눌러 보낸 경우 그 열쇠 이름(suggestQ1 등) */
+  send: (text: string, chip?: string) => Promise<void>
 }
 
 // 서버가 최대 3턴까지만 받아들이므로 보내는 쪽에서도 6개로 맞춘다.
@@ -73,9 +75,16 @@ export function useChat(): UseChatReturn {
   }, [])
 
   const send = useCallback(
-    async (input: string): Promise<void> => {
+    async (input: string, chip?: string): Promise<void> => {
       const prompt = input.trim()
       if (!prompt || loading) return
+
+      // 방문 기록에는 질문 글을 넣지 않는다(글은 채팅 로그에만) — 어떻게 보냈는지·길이·몇 번째인지만.
+      const turn = historyRef.current.filter((m) => m.role === 'user').length + 1
+      track('chat_send', chip ? { via: 'chip', chip, len: prompt.length, turn } : { via: 'typed', len: prompt.length, turn })
+      const startedAt = Date.now()
+      const replied = (ok: boolean, status: number, len = 0, inquiry = false): void =>
+        track('chat_reply', { ok, status, ms: Date.now() - startedAt, len, inquiry, turn })
 
       // 이번 질문을 넣기 전의 대화가 맥락이다. 오류 안내는 내 답변이 아니므로 보내지 않는다.
       // 하나 더 보낸다 — 서버는 창(6개)보다 많이 왔을 때만 "앞 대화가 잘렸다"고 모델에 알리고,
@@ -99,15 +108,18 @@ export function useChat(): UseChatReturn {
         const res = await fetch('/api/gemini', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: prompt, idToken, history }),
+          // sid 는 이 대화를 방문 기록(어디서 와서 무엇을 보다 물었는지)과 잇는 무작위 번호다.
+          body: JSON.stringify({ message: prompt, idToken, history, ...trackingSession() }),
         })
         if (res.status === 429) {
           // 한도 초과(내 질문 횟수 또는 사이트 일일 예산). 일반 오류로 보여주면 계속 다시 시도하게 된다.
           applyRemaining(0)
+          track('chat_limit', { turn })
           return
         }
         if (!res.ok) {
           append('assistant', t('errorOccurred'), true)
+          replied(false, res.status)
           return
         }
 
@@ -122,6 +134,9 @@ export function useChat(): UseChatReturn {
             const { text, inquiry } = splitInquiryMarker(String(reply))
             const id = append('assistant', text)
             if (inquiry) updateText(id, text, false, true)
+            replied(true, res.status, text.length, inquiry)
+          } else {
+            replied(false, res.status)
           }
           if (typeof data.remaining === 'number') applyRemaining(data.remaining)
           return
@@ -129,6 +144,7 @@ export function useChat(): UseChatReturn {
 
         if (!res.body) {
           append('assistant', t('errorOccurred'), true)
+          replied(false, res.status)
           return
         }
 
@@ -154,11 +170,14 @@ export function useChat(): UseChatReturn {
         }
 
         if (!acc.trim()) updateText(id, t('errorOccurred'), true)
+        const done = splitInquiryMarker(acc)
+        replied(Boolean(acc.trim()), res.status, done.text.length, done.inquiry)
         if (Number.isFinite(headerRemaining)) applyRemaining(headerRemaining)
       } catch {
         // 받은 내용이 없으면 빈 말풍선을 오류 안내로 바꾸고, 일부라도 받았으면 그건 두고 안내를 덧붙인다.
         if (streamId && !acc.trim()) updateText(streamId, t('errorOccurred'), true)
         else append('assistant', t('errorOccurred'), true)
+        replied(false, 0)
       } finally {
         setLoading(false)
         if (typeof window !== 'undefined') {

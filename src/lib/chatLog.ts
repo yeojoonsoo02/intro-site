@@ -26,6 +26,10 @@ export async function saveChatLog(
   userInfo?: Record<string, unknown>,
   // 정보가 없어 답하지 못한 질문 표시 — 지식으로 채워 넣어야 할 목록을 고르는 기준
   unanswered = false,
+  // 방문 기록(site_events)과 잇는 세션 번호·내 기기 표시. 기록을 끈 브라우저는 없다.
+  visit?: { sid: string; own: boolean } | null,
+  // 모델 호출이 실패해 대체 문장이 나갔는지 — 통계에서 '답 실패'로 센다
+  failed = false,
 ) {
   if (!adminDb) return
   try {
@@ -35,6 +39,8 @@ export async function saveChatLog(
       answer,
       userInfo: safeUserInfo,
       unanswered,
+      ...(failed ? { failed: true } : {}),
+      ...(visit ? { sid: visit.sid, own: visit.own } : {}),
       createdAt: FieldValue.serverTimestamp(),
     })
   } catch (err) {

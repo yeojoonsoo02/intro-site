@@ -23,14 +23,17 @@ export function fireSideEffects(
   // 모델 호출이 실패해 대체 문장을 보냈는지. 그 문장도 "대답하기 어렵네"라 그냥 두면
   // 장애가 '못 답한 질문'(지식 빈칸)으로 잘못 모인다.
   failed: boolean | Promise<boolean> = false,
+  // 방문 기록과 잇는 세션 번호 — 대화 로그에만 붙인다(웹훅·카톡에는 안 나간다).
+  visit: { sid: string; own: boolean } | null = null,
 ): void {
   after(async () => {
     const answer = await reply
     // 지어내지 않고 "모른다"고 답한 질문 = 채워 넣어야 할 지식. 표시해서 수집으로 넘긴다.
-    const unanswered = !(await failed) && isUnanswered(answer)
+    const didFail = await failed
+    const unanswered = !didFail && isUnanswered(answer)
 
     await Promise.all([
-      saveChatLog(message, answer, userInfo ?? undefined, unanswered).catch((err) =>
+      saveChatLog(message, answer, userInfo ?? undefined, unanswered, visit, didFail).catch((err) =>
         logSideEffect('ChatLog', err),
       ),
       sendQuestionAnswer(

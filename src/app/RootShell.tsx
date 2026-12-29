@@ -4,6 +4,7 @@ import AuthProvider from "@/lib/AuthProvider";
 import I18nProvider from "@/lib/I18nProvider";
 import { ThemeProvider } from "@/lib/ThemeProvider";
 import TopBar from "@/features/nav/TopBar";
+import SiteTracker from "@/features/analytics/SiteTracker";
 import JsonLd from "@/components/seo/JsonLd";
 import type { Lang } from "@/lib/site";
 
@@ -52,6 +53,7 @@ export default function RootShell({
         <ThemeProvider>
           <AuthProvider>
             <I18nProvider lang={lang}>
+              <SiteTracker />
               <TopBar />
               <div id="content" tabIndex={-1} className="outline-none">
                 {children}
