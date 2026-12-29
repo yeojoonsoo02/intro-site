@@ -16,7 +16,8 @@
     "now:update": "node --env-file=.env.local scripts/now-update.mjs",
     "persona:eval": "tsx --env-file=.env.local scripts/persona-eval.ts",
     "check:preview": "scripts/preview-check.sh",
-    "stats": "tsx --env-file=.env.local scripts/site-stats.ts"
+    "stats": "tsx --env-file=.env.local scripts/site-stats.ts",
+    "embed:build": "tsx scripts/build-embed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.121.0",
@@ -38,6 +39,7 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "^16.3.8",
     "tailwindcss": "^4",

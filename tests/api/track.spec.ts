@@ -44,4 +44,31 @@ test.describe('/api/track 게이트', () => {
     });
     expect(res.status()).toBe(403);
   });
+
+  test('서브도메인의 다른 사이트에서 온 요청은 문을 통과한다(빈 묶음이라 400 — 403 아님)', async ({ request }) => {
+    const res = await request.post('/api/track', {
+      data: JSON.stringify({}),
+      headers: { ...BROWSER_HEADERS, Referer: 'https://gage.yeojoonsoo02.com/', Origin: 'https://gage.yeojoonsoo02.com', 'Content-Type': 'text/plain' },
+    });
+    expect(res.status()).toBe(400);
+    expect(res.headers()['access-control-allow-origin']).toBe('https://gage.yeojoonsoo02.com');
+  });
+
+  test('다른 사이트의 사전 확인(OPTIONS)에 허락 머리말을 준다', async ({ request }) => {
+    const res = await request.fetch('/api/track', {
+      method: 'OPTIONS',
+      headers: { ...BROWSER_HEADERS, Origin: 'https://gage.yeojoonsoo02.com', 'Access-Control-Request-Method': 'POST' },
+    });
+    expect(res.status()).toBe(204);
+    expect(res.headers()['access-control-allow-origin']).toBe('https://gage.yeojoonsoo02.com');
+    expect(res.headers()['access-control-allow-methods']).toContain('POST');
+  });
+
+  test('모르는 사이트에는 허락 머리말을 주지 않는다', async ({ request }) => {
+    const res = await request.fetch('/api/track', {
+      method: 'OPTIONS',
+      headers: { ...BROWSER_HEADERS, Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' },
+    });
+    expect(res.headers()['access-control-allow-origin']).toBeUndefined();
+  });
 });
