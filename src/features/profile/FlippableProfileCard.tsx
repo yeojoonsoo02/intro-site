@@ -73,6 +73,7 @@ export default function FlippableProfileCard({ profile, devProfile }: { profile:
   }, [isFlipped]);
 
   return (
+    <>
     <section
       className="max-w-[600px] mx-auto mt-4 sm:mt-8 md:mt-10 mb-4 sm:mb-8 px-3 sm:px-4 relative select-none z-10 transition-[height] duration-300 ease-out"
       style={{ perspective: 1200, overflow: 'visible', touchAction: 'pan-y' }}
@@ -84,12 +85,13 @@ export default function FlippableProfileCard({ profile, devProfile }: { profile:
     >
       <div
         className="relative w-full"
-        style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
+        // 안 보이는 면이 더 길면 빈 자리가 아래 버튼을 덮는다 — 누르기는 각 면만 받는다.
+        style={{ transformStyle: 'preserve-3d', willChange: 'transform', pointerEvents: 'none' }}
         ref={innerRef}
       >
         <div
           className="w-full"
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(0deg)' }}
+          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(0deg)', pointerEvents: isFlipped ? 'none' : 'auto' }}
           ref={frontRef}
         >
           <ProfileCardContent profile={profile} isDev={false} />
@@ -97,12 +99,24 @@ export default function FlippableProfileCard({ profile, devProfile }: { profile:
 
         <div
           className="w-full absolute top-0 left-0"
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', pointerEvents: isFlipped ? 'auto' : 'none' }}
           ref={backRef}
         >
           <ProfileCardContent profile={devProfile} isDev />
         </div>
       </div>
     </section>
+    {/* 뒷면이 있다는 것을 알 수 있게 — 스와이프·화살표 키를 모르는 방문자용 */}
+    {devProfile.flip && (
+      <button
+        type="button"
+        onClick={() => flip(1, 'button')}
+        className="mx-auto flex min-h-11 items-center gap-1.5 px-4 text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-70"
+        style={{ color: 'var(--muted)' }}
+      >
+        {isFlipped ? devProfile.flip.back : devProfile.flip.open}
+      </button>
+    )}
+    </>
   );
 }

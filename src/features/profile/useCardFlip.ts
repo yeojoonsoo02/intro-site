@@ -61,12 +61,12 @@ export default function useCardFlip({ innerRef, onAngleChange }: UseCardFlipProp
     onAngleChange?.(currentAngle.current);
   };
 
-  /** 스와이프 없이 뒤집기 — 키보드 사용자용. direction은 도는 방향(1: 오른쪽, -1: 왼쪽). */
-  const flip = (direction: 1 | -1) => {
+  /** 스와이프 없이 뒤집기 — 키보드·버튼용. direction은 도는 방향(1: 오른쪽, -1: 왼쪽). */
+  const flip = (direction: 1 | -1, by: 'key' | 'button' = 'key') => {
     if (!innerRef.current) return;
     currentAngle.current += 180 * direction;
     setIsFlipped(currentAngle.current % 360 !== 0);
-    track('card_flip', { by: 'key', back: currentAngle.current % 360 !== 0 });
+    track('card_flip', { by, back: currentAngle.current % 360 !== 0 });
     settle();
   };
 
