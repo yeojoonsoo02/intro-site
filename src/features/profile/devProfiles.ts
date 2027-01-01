@@ -5,7 +5,7 @@ import type { Profile } from './profile.model';
 // 그 페이지에 없는 언어(ru)는 영어로 채운다.
 const COMMON = {
   email: 'chatgptkrguide@gmail.com',
-  photo: '/chatkoga-symbol.png',
+  photo: '/chatkoga-cat.png',
 };
 const CARD_URL = 'https://chatgptkrguide.com/card';
 
