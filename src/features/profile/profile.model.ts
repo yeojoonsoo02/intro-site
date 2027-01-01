@@ -19,6 +19,10 @@ export type Profile = {
   interests: Interest[];
   intro: string[];
   region: string;
+  // 카드 아래 버튼 하나 (챗코가 면의 소개 페이지)
+  link?: { label: string; url: string };
+  // 카드를 뒤집는 버튼 글자 (open: 이 면 보기, back: 앞면으로)
+  flip?: { open: string; back: string };
   motivation?: string;
   values?: string[];
   goal?: string;

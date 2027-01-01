@@ -9,7 +9,7 @@ export default function SocialLinks({ colored = false, isDev = false }: { colore
   const SNS = [
     {
       href: isNormal ? 'https://blog.naver.com/yeojoonsoo02' : 'https://blog.naver.com/chatgpt_krguide',
-      label: isNormal ? '여준수 블로그' : '개발자 블로그',
+      label: isNormal ? '여준수 블로그' : '챗코가 블로그',
       color: '#03c75a',
       icon: (
         <span className="relative flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6">
@@ -22,7 +22,7 @@ export default function SocialLinks({ colored = false, isDev = false }: { colore
     },
     {
       href: isNormal ? 'https://www.instagram.com/yeojoonsoo02/' : 'https://www.instagram.com/chatgpt_krguide/',
-      label: isNormal ? '여준수 인스타그램' : '개발자 인스타그램',
+      label: isNormal ? '여준수 인스타그램' : '챗코가 인스타그램',
       color: '#e1306c',
       icon: (
         <svg className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -48,7 +48,7 @@ export default function SocialLinks({ colored = false, isDev = false }: { colore
       : []),
     {
       href: isNormal ? 'https://open.kakao.com/o/sbUgmzji' : 'https://pf.kakao.com/_dFqxdn',
-      label: isNormal ? '여준수 카카오톡' : '개발자 카카오톡',
+      label: isNormal ? '여준수 카카오톡' : '챗코가 카카오톡',
       color: '#fee500',
       icon: (
         <span className="relative flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6">

@@ -28,12 +28,14 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
         boxShadow: 'var(--card-shadow)',
         minHeight: undefined,
         color: "var(--foreground)",
+        // 챗코가 면은 브랜드 초록 — 개인 면의 파랑과 나눈다.
+        ...(isDev ? ({ "--primary": "#0E7861", "--card-rule": "#3FA28B" } as React.CSSProperties) : {}),
       }}
     >
       <div className="mb-4 sm:mb-5">
         <Image
           src={profile.photo}
-          alt={t('profilePhoto', { defaultValue: 'profile photo' })}
+          alt={isDev ? profile.name : t('profilePhoto', { defaultValue: 'profile photo' })}
           width={144}
           height={144}
           // 앞면 사진이 홈의 LCP다. 뒷면은 처음엔 안 보이니 미리 받지 않는다.
@@ -58,7 +60,7 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
       </Heading>
 
       <div
-        className="text-[0.95rem] sm:text-[1.05rem] font-medium tracking-tight mb-4 text-center break-keep max-w-full px-2"
+        className="text-[0.95rem] sm:text-[1.05rem] font-medium tracking-tight mb-4 text-center break-keep whitespace-pre-line max-w-full px-2"
         style={{ color: "var(--muted)" }}
       >
         {profile.tagline}
@@ -81,7 +83,7 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
       <div className="w-12 h-[2px] mx-auto my-4 sm:my-5" style={{ background: "var(--border)" }} />
 
       {/* 관심사 또는 기술 — chip 가운데 정렬, 라벨 없이 자체 형태로 의미 전달 */}
-      <div className="w-full mb-5 sm:mb-6">
+      <div className={profile.interests.length > 0 ? 'w-full mb-5 sm:mb-6' : 'hidden'}>
         <div className="flex flex-wrap justify-center gap-2">
           {profile.interests
             .filter(item => !isPastInterest(item))
@@ -178,6 +180,19 @@ export default function ProfileCardContent({ profile, isDev }: { profile: Profil
           </p>
         ))}
       </div>
+
+      {profile.link && (
+        <a
+          href={profile.link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full min-h-12 mb-4 px-4 py-2 rounded-lg flex items-center justify-center text-center font-bold break-keep transition-opacity hover:opacity-90"
+          style={{ background: "var(--primary)", color: "#fff" }}
+        >
+          {profile.link.label}
+          <span aria-hidden="true" className="ml-1.5">↗</span>
+        </a>
+      )}
 
       {/* 지역 */}
       <div
